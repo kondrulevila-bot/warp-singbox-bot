@@ -42,7 +42,7 @@
 ```bash
 termux-setup-storage
 pkg update && pkg upgrade -y
-pkg install python git iputils sing-box -y
+pkg install python git iputils sing-box wireguard-tools jq curl openssl-tool -y
 ```
 *(Пакет `sing-box` нужен для проверки конфигов и мониторинга, а `iputils` — для работы пинга и сканера серверов).*
 
@@ -50,8 +50,10 @@ pkg install python git iputils sing-box -y
 Склонируйте репозиторий и перейдите в папку проекта:
 
 ```bash
-git clone https://github.com
+git clone https://github.com/kondrulevila-bot/warp-singbox-bot.git
 cd warp-singbox-bot
+cp warp_gen.sh ~/warp_gen.sh
+chmod +x ~/warp_gen.sh
 ```
 
 ### Шаг 3. Установка библиотек Python
