@@ -1,5 +1,5 @@
 # warp-singbox-bot
-# 🚀 Warp-Бот 7.0 (SQLite & sing-box Edition)
+# 🚀 Warp-Бот 7.1 (SQLite & sing-box Edition)
 
 Мощный, полностью бесплатный Telegram-бот с открытым исходным кодом для генерации, настройки, массового управления и проверки конфигураций **Cloudflare WARP / AmneziaWG** прямо со смартфона (через **Termux**) или на Linux-сервере.
 
@@ -66,7 +66,7 @@ pip install aiogram qrcode pillow matplotlib
 *(Примечание: на некоторых устройствах установка `matplotlib` в Termux может занять несколько минут. Если графики трафика не нужны, можно установить только `pip install aiogram qrcode pillow` — бот будет работать и без него).*
 
 ### Шаг 4. Настройка Токена и вашего ID
-Откройте файл `warp_bot-v7.py` в редакторе `nano`:
+Откройте файл `warp_bot-v7.1.py` в редакторе `nano`:
 
 ```bash
 nano warp_bot-v7.1.py
@@ -94,7 +94,7 @@ python warp_bot-v7.1.py
 ```
 
 Если всё настроено верно, в терминале появится строка:
-`🚀 Warp-Бот 7.0 (SQLite Edition) запущен.`
+`🚀 Warp-Бот 7.1 (SQLite Edition) запущен.`
 
 Теперь откройте своего бота в Telegram и отправьте команду **`/start`**.
 
