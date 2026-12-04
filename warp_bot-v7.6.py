@@ -55,12 +55,12 @@ except ImportError:
 # ==========================================
 # НАСТРОЙКИ
 # ==========================================
-TOKEN = os.getenv("BOT_TOKEN", "").strip() or "9234842740:AAF3d8jQaQ9zstyMxb30Ua_r6HkXALtjeXo"
+TOKEN = os.getenv("BOT_TOKEN", "").strip() or "ВСТАВТЕ_СЮДА_ВАШ_ТОКЕН"
 
 _admin_env = os.getenv("ADMIN_IDS", "")
 ADMIN_IDS = [int(x) for x in _admin_env.replace(" ", "").split(",") if x.strip().isdigit()]
 if not ADMIN_IDS:
-    ADMIN_IDS = [5489695872]  # например: [123456789]
+    ADMIN_IDS = []  # например: [1234567890]
 
 HOME = os.path.expanduser("~")
 IS_TERMUX = "com.termux" in HOME
