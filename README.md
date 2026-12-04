@@ -56,7 +56,7 @@ Telegram-бот для генерации и управления конфига
 Установите [Termux из F-Droid](https://f-droid.org), откройте его и вставьте эту команду (она обновит пакеты, поставит Python, sing-box, скачает репозиторий и установит зависимости):
 
 ```bash
-pkg update -y && pkg upgrade -y && pkg install -y python git sing-box && termux-setup-storage && git clone https://github.com && cd warp-singbox-bot && pip install -r requirements.txt
+pkg update -y && pkg upgrade -y && pkg install -y python git sing-box && termux-setup-storage && git clone https://github.com/kondrulevila-bot/warp-singbox-bot.git && cd warp-singbox-bot && pip install -r requirements.txt
 
 ```
 
@@ -77,7 +77,7 @@ pkg update -y && pkg upgrade -y && pkg install -y python git sing-box && termux-
    ```
 3. **Скачайте репозиторий и перейдите в папку:**
    ```bash
-   git clone https://github.com/kondrulevila-bot/bot/warp-singbox-bot.git
+   git clone https://github.com/kondrulevila-bot/warp-singbox-bot.git
    cd warp-singbox-bot
 
 
