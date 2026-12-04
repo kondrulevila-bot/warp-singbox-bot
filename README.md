@@ -80,10 +80,10 @@ pkg install sing-box
 termux-setup-storage
 ```
 
-6. Положите `bot.py` в домашнюю папку и запустите:
+6. Положите `warp_bot-v7.6.py` в домашнюю папку и запустите:
 
 ```bash
-python ~/bot.py
+python ~/warp_bot-v7.6.py
 ```
 
 ---
@@ -135,7 +135,7 @@ python ~/bot.py
 
 | Файл | Назначение |
 |---|---|
-| `bot.py` | Весь код бота (один файл, версия 7.6) |
+| `warp_bot-v7.6.py` | Весь код бота (один файл, версия 7.6) |
 | `requirements.txt` | Python-зависимости |
 | `README.md` | Этот файл |
 
