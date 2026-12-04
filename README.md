@@ -57,6 +57,7 @@ Telegram-бот для генерации и управления конфига
 
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y python git sing-box && termux-setup-storage && git clone https://github.com && cd warp-singbox-bot && pip install -r requirements.txt
+
 ```
 
 > **Примечание:** Во время выполнения появится запрос Android на доступ к памяти телефона — нажмите **«Разрешить»** (это нужно для сохранения `.conf` и бэкапов в папку `Download`).
@@ -76,8 +77,9 @@ pkg update -y && pkg upgrade -y && pkg install -y python git sing-box && termux-
    ```
 3. **Скачайте репозиторий и перейдите в папку:**
    ```bash
-   git clone https://github.com
-   cd warp-singbox-bot
+   git clone https://github.com cd warp-singbox-bot
+
+
    ```
 4. **Установите Python-библиотеки:**
    ```bash
