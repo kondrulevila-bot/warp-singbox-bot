@@ -52,51 +52,42 @@ Telegram-бот для генерации и управления конфига
 
 ## 📲 Установка (Termux)
 
-**1. Установите [Termux](https://f-droid.org/packages/com.termux/)** (версия из F-Droid, не из Play Market).
-
-**2. Обновите пакеты и поставьте Python:**
-
-```bash
-pkg update && pkg upgrade
-pkg install python git
-pip install -U pip
-```
-
-**3. Скачайте бот** — со [страницы релизов](https://github.com/kondrulevila-bot/warp-singbox-bot/releases/latest) или одной командой:
+### ⚡ Быстрая установка (в одну строку)
+Установите [Termux из F-Droid](https://f-droid.org), откройте его и вставьте эту команду (она обновит пакеты, поставит Python, sing-box, скачает репозиторий и установит зависимости):
 
 ```bash
-curl -LO https://raw.githubusercontent.com/kondrulevila-bot/warp-singbox-bot/main/warp_bot-v7.6.py
+pkg update -y && pkg upgrade -y && pkg install -y python git sing-box && termux-setup-storage && git clone https://github.com && cd warp-singbox-bot && pip install -r requirements.txt
 ```
 
-**4. Установите зависимости:**
+> **Примечание:** Во время выполнения появится запрос Android на доступ к памяти телефона — нажмите **«Разрешить»** (это нужно для сохранения `.conf` и бэкапов в папку `Download`).
 
-```bash
-pip install -r requirements.txt
-```
+---
 
-Если работаете с одним файлом без requirements.txt — минимум: `pip install aiogram`
-(если бот при запуске ругнётся на отсутствие модуля, ставьте его так же: `pip install имя_модуля`).
+### 🛠 Пошаговая установка (если нужно вручную)
 
-**5. Установите sing-box:**
-
-```bash
-pkg install sing-box
-```
-
-> Если sing-box нет в репозитории Termux — ставится из релиза GitHub
-> (архив `sing-box-*-android-arm64.tar.gz`, бинарник скопировать в `$PREFIX/bin`).
-
-**6. Разрешите Termux доступ к хранилищу** (нужно для сохранения файлов в Download):
-
-```bash
-termux-setup-storage
-```
-
-**7. Запустите бота:**
-
-```bash
-python ~/warp_bot-v7.6.py
-```
+1. **Обновите пакеты и установите инструменты:**
+   ```bash
+   pkg update && pkg upgrade -y
+   pkg install -y python git sing-box
+   ```
+2. **Разрешите доступ к хранилищу телефона:**
+   ```bash
+   termux-setup-storage
+   ```
+3. **Скачайте репозиторий и перейдите в папку:**
+   ```bash
+   git clone https://github.com
+   cd warp-singbox-bot
+   ```
+4. **Установите Python-библиотеки:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+5. **Впишите свой токен и запустите бота:**
+   ```bash
+   nano warp_bot-v7.6.py
+   python warp_bot-v7.6.py
+   ```
 
 ---
 
