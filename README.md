@@ -136,7 +136,9 @@ python ~/warp_bot-v7.6.py
 | Файл | Назначение |
 |---|---|
 | `warp_bot-v7.6.py` | Весь код бота (один файл, версия 7.6) |
+| `warp_gen.sh` | Bash-генератор конфигов для Termux (работает без бота) |
 | `requirements.txt` | Python-зависимости |
+| `CHANGELOG.md` | История изменений |
 | `README.md` | Этот файл |
 
 ---
