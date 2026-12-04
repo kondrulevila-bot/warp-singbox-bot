@@ -77,7 +77,8 @@ pkg update -y && pkg upgrade -y && pkg install -y python git sing-box && termux-
    ```
 3. **Скачайте репозиторий и перейдите в папку:**
    ```bash
-   git clone https://github.com cd warp-singbox-bot
+   git clone https://github.com
+   cd warp-singbox-bot
 
 
    ```
