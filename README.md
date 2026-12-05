@@ -1,5 +1,7 @@
 # 🛰 Warp-Бот 7.6 (SQLite & sing-box Edition)
 
+Примечание: в некоторых регионах РФ операторы блокируют UDP-трафик до Cloudflare WARP
+
 Telegram-бот для генерации и управления конфигами Cloudflare WARP прямо на Android (Termux).
 Генерация ключей, сканер рабочих endpoint'ов, мониторинг трафика через sing-box + Clash API,
 база данных SQLite, бэкапы — всё в одном файле.
