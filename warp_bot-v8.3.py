@@ -2250,11 +2250,27 @@ def get_main_menu() -> InlineKeyboardMarkup:
     ])
 
 
+async def send_fresh_main_menu(chat_id: int, prefix_text: str = ""):
+    old_id_raw = await get_setting(f"last_menu_msg_{chat_id}", "")
+    body = f"{prefix_text}\n\n{t('start')}" if prefix_text else t("start")
+    sent = await bot.send_message(chat_id, body, parse_mode="HTML", reply_markup=get_main_menu())
+    if sent:
+        await set_setting(f"last_menu_msg_{chat_id}", str(sent.message_id))
+        start_clean = max(1, sent.message_id - 40)
+        if old_id_raw and str(old_id_raw).isdigit():
+            start_clean = min(start_clean, max(1, int(old_id_raw) - 10))
+        for mid in range(sent.message_id - 1, start_clean - 1, -1):
+            with suppress(Exception):
+                await bot.delete_message(chat_id=chat_id, message_id=mid)
+    return sent
+
+
 @dp.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
     await state.clear()
-    await message.answer(t("start"), reply_markup=get_main_menu())
-
+    with suppress(Exception):
+        await message.delete()
+    await send_fresh_main_menu(message.chat.id)
 
 @dp.message(Command("help"))
 async def cmd_help(message: Message):
@@ -2351,7 +2367,10 @@ async def cb_autorefresh_menu(cb: CallbackQuery):
 
 @dp.callback_query(F.data.startswith("menu_"))
 async def handle_menu(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
+    with suppress(Exception):
+        await cb.answer()
+    if cb.message:
+        await set_setting(f"last_menu_msg_{cb.message.chat.id}", str(cb.message.message_id))
     await state.clear()
     action = cb.data.split("_", 1)[1]
 
@@ -2402,7 +2421,9 @@ async def handle_menu(cb: CallbackQuery, state: FSMContext):
         await safe_ui_update(cb.message, text, parse_mode=None, reply_markup=builder)
 
     elif action == "back":
-        await safe_ui_update(cb.message, t("menu"), parse_mode=None, reply_markup=get_main_menu())
+        m_upd = await safe_ui_update(cb.message, t("menu"), parse_mode=None, reply_markup=get_main_menu())
+        if m_upd:
+            await set_setting(f"last_menu_msg_{cb.message.chat.id}", str(m_upd.message_id))
 
 
 # ==========================================
@@ -2589,7 +2610,9 @@ async def restore_confirm(cb: CallbackQuery, state: FSMContext):
 async def restore_cancel(cb: CallbackQuery, state: FSMContext):
     await state.clear()
     await cb.answer("❌ Отменено")
-    await safe_ui_update(cb.message, t("menu"), parse_mode=None, reply_markup=get_main_menu())
+    m_upd = await safe_ui_update(cb.message, t("menu"), parse_mode=None, reply_markup=get_main_menu())
+    if m_upd:
+        await set_setting(f"last_menu_msg_{cb.message.chat.id}", str(m_upd.message_id))
 
 
 # ==========================================
@@ -3058,97 +3081,118 @@ async def download_single_conf(cb: CallbackQuery):
 
 @dp.callback_query(F.data.startswith("qr_"))
 async def send_qr(cb: CallbackQuery):
-    await cb.answer()
-    if not HAS_QR:
-        await cb.answer("⚠️ qrcode не установлен (pip install qrcode pillow)", show_alert=True)
-        return
+    with suppress(Exception):
+        await cb.answer()
     try:
-        idx = int(cb.data.split("_", 1)[1])
+        idx = int(cb.data.split("_")[-1])
     except ValueError:
         return
     db = await load_db()
     if not is_valid_index(idx, len(db["configs"])):
-        await cb.answer("❌ Конфиг не найден", show_alert=True)
+        with suppress(Exception):
+            await cb.answer("❌ Конфиг не найден", show_alert=True)
         return
     cfg = db["configs"][idx]
-    try:
-        qr_bytes = await make_qr_bytes(cfg["content"])
-    except Exception as e:
-        await cb.answer(f"❌ Ошибка QR: {e}", show_alert=True)
-        return
-    photo = BufferedInputFile(qr_bytes, filename=f"{sanitize_filename(cfg['name'], 20) or 'qr'}.png")
+    import io, qrcode
+    img = qrcode.make(cfg["content"])
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    fname_qr = sanitize_filename(cfg["name"], 25) or f"qr_{idx}"
+    photo = BufferedInputFile(buf.getvalue(), filename=f"{fname_qr}.png")
     sent = await cb.message.answer_photo(
-        photo, parse_mode=None,
-        caption=f"📱 QR: {cfg['name']}\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек.",
+        photo,
+        caption=f"📱 QR-код: {cfg['name']}\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек.",
+        parse_mode=None,
     )
     schedule_message_cleanup(sent)
-
 
 @dp.callback_query(F.data == "zip_tg")
 async def export_zip_tg(cb: CallbackQuery):
     db = await load_db()
     if not db["configs"]:
-        await cb.answer("База пуста!", show_alert=True)
+        with suppress(Exception):
+            await cb.answer("База пуста!", show_alert=True)
         return
-    await cb.answer("📦 Собираю архив...")
-    zip_data = await asyncio.to_thread(build_zip_bytes, db["configs"])
-    if len(zip_data) > ZIP_SEND_LIMIT:
-        await cb.answer(
-            f"⚠️ Архив {len(zip_data) // 1024 // 1024} МБ — Telegram не примет.\nИспользуй «ZIP в Download».",
-            show_alert=True,
-        )
-        return
-    doc = BufferedInputFile(zip_data, filename="warp_all.zip")
+    with suppress(Exception):
+        await cb.answer("📦 Собираю ZIP...")
+    import io
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        used = set()
+        for i, c in enumerate(db["configs"]):
+            base = sanitize_filename(c["name"], 30) or f"config_{i}"
+            fn = f"{base}.conf"
+            k = 1
+            while fn in used:
+                fn = f"{base}_{k}.conf"
+                k += 1
+            used.add(fn)
+            zf.writestr(fn, c["content"])
+    buf.seek(0)
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    doc = BufferedInputFile(buf.getvalue(), filename=f"warp_configs_{ts}.zip")
     sent = await cb.message.answer_document(
-        doc, parse_mode=None,
-        caption=f"📦 Архив ({len(db['configs'])})\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек.",
+        doc,
+        caption=f"📦 Архив ({len(db['configs'])} конфигов)\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек.",
+        parse_mode=None,
     )
     schedule_message_cleanup(sent)
 
-
 @dp.callback_query(F.data == "zip_phone")
 async def export_zip_phone(cb: CallbackQuery):
-    await cb.answer()
     db = await load_db()
     if not db["configs"]:
+        with suppress(Exception):
+            await cb.answer("База пуста!", show_alert=True)
         return
+    os.makedirs("/sdcard/Download", exist_ok=True)
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    zip_name = f"warp_configs_{ts}.zip"
+    zip_path = os.path.join("/sdcard/Download", zip_name)
     try:
-        zip_data = await asyncio.to_thread(build_zip_bytes, db["configs"])
-        os.makedirs(DL_DIR, exist_ok=True)
-        path = os.path.join(DL_DIR, "warp_all.zip")
-        with open(path, "wb") as f:
-            f.write(zip_data)
-        builder = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu_back")]
-        ])
-        await cb.message.answer(f"✅ {len(db['configs'])} конфигов сохранено в Download", reply_markup=builder)
-    except (OSError, PermissionError):
-        log.exception("zip_phone failed")
-        await cb.answer(f"❌ Нет доступа к {DL_DIR}.\nЗапусти: termux-setup-storage", show_alert=True)
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+            used = set()
+            for i, c in enumerate(db["configs"]):
+                base = sanitize_filename(c["name"], 30) or f"config_{i}"
+                fn = f"{base}.conf"
+                k = 1
+                while fn in used:
+                    fn = f"{base}_{k}.conf"
+                    k += 1
+                used.add(fn)
+                zf.writestr(fn, c["content"])
+        with suppress(Exception):
+            await cb.answer(f"✅ {len(db['configs'])} конфигов сохранено в Download:\n{zip_name}", show_alert=True)
+    except Exception as e:
+        with suppress(Exception):
+            await cb.answer(f"❌ Ошибка создания ZIP: {e}", show_alert=True)
 
 @dp.callback_query(F.data.startswith("dlphone_"))
 async def export_single_to_phone(cb: CallbackQuery):
-    await cb.answer()
     try:
         idx = int(cb.data.split("_", 1)[1])
     except ValueError:
+        with suppress(Exception):
+            await cb.answer("❌ Неверный индекс", show_alert=True)
         return
     db = await load_db()
     if not is_valid_index(idx, len(db["configs"])):
-        await cb.answer("❌ Конфиг не найден", show_alert=True)
+        with suppress(Exception):
+            await cb.answer("❌ Конфиг не найден", show_alert=True)
         return
     cfg = db["configs"][idx]
-    fname = sanitize_filename(cfg["name"], 30) or f"config_{idx}"
+    fn = (sanitize_filename(cfg["name"], 30) or f"warp_{idx}") + ".conf"
+    os.makedirs("/sdcard/Download", exist_ok=True)
+    out_path = os.path.join("/sdcard/Download", fn)
     try:
-        os.makedirs(DL_DIR, exist_ok=True)
-        path = os.path.join(DL_DIR, f"{fname}.conf")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(cfg["content"])
-        await cb.answer(f"✅ {fname}.conf в Download", show_alert=True)
-    except (OSError, PermissionError):
-        log.exception("dlphone failed")
-        await cb.answer(f"❌ Нет доступа к {DL_DIR}.\nЗапусти: termux-setup-storage", show_alert=True)
-
+        with open(out_path, "w", encoding="utf-8") as out_f:
+            out_f.write(cfg["content"])
+        with suppress(Exception):
+            await cb.answer(f"✅ Сохранено в Download:\n{fn}", show_alert=True)
+    except Exception as e:
+        with suppress(Exception):
+            await cb.answer(f"❌ Ошибка записи в Download: {e}", show_alert=True)
 
 @dp.callback_query(F.data == "clear_ask")
 async def ask_clear_db(cb: CallbackQuery):
@@ -3681,6 +3725,42 @@ async def _apply_mass_endpoint(cb: CallbackQuery, new_ep: str):
     await show_configs_list(cb.message, page=0, filter_mode="all", user_id=cb.from_user.id)
 
 
+
+@dp.callback_query(F.data.startswith("qr_"))
+async def fixed_send_qr_handler(cb: CallbackQuery):
+    with suppress(Exception):
+        await cb.answer()
+    try:
+        idx = int(cb.data.split("_")[-1])
+    except ValueError:
+        return
+    db = await load_db()
+    if not is_valid_index(idx, len(db["configs"])):
+        with suppress(Exception):
+            await cb.answer("❌ Конфиг не найден", show_alert=True)
+        return
+    cfg = db["configs"][idx]
+    img = qrcode.make(cfg["content"])
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    fname_qr = sanitize_filename(cfg["name"], 25) or f"qr_{idx}"
+    photo = BufferedInputFile(buf.getvalue(), filename=f"{fname_qr}.png")
+    sent = await cb.message.answer_photo(
+        photo,
+        caption=f"📱 QR-код: {cfg['name']}\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек.",
+        parse_mode=None,
+    )
+    schedule_message_cleanup(sent)
+
+
+@dp.error()
+async def global_error_handler(event):
+    if "query is too old" in str(event.exception):
+        return True
+    log.error("Handler error: %s", event.exception)
+    return True
+
 # ==========================================
 # Запуск
 # ==========================================
@@ -3689,7 +3769,9 @@ async def _apply_mass_endpoint(cb: CallbackQuery, new_ep: str):
 @dp.callback_query(F.data == "menu_back")
 async def cb_menu_back(cb: CallbackQuery):
     await cb.answer()
-    await safe_ui_update(cb.message, t("menu"), parse_mode=None, reply_markup=get_main_menu())
+    m_upd = await safe_ui_update(cb.message, t("menu"), parse_mode=None, reply_markup=get_main_menu())
+    if m_upd:
+        await set_setting(f"last_menu_msg_{cb.message.chat.id}", str(m_upd.message_id))
 
 
 @dp.callback_query(F.data.startswith("del_yes_"))
@@ -3846,6 +3928,14 @@ async def main():
 
     try:
         log.info("Бот запущен. Админы: %s", ADMIN_IDS)
+        startup_banner = "🟢 <b>Warp-Бот 8.3 запущен и на связи!</b>" if LANG == "ru" else "🟢 <b>Warp-Bot 8.3 is online!</b>"
+        for adm_id in ADMIN_IDS:
+            for _attempt in range(15):
+                try:
+                    await send_fresh_main_menu(adm_id, prefix_text=startup_banner)
+                    break
+                except Exception:
+                    await asyncio.sleep(3)
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
     finally:
         log.info("Останавливаюсь...")
