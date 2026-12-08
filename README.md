@@ -117,6 +117,65 @@ pkg update -y && pkg upgrade -y && pkg install -y python git sing-box openssl wi
 
 ---
 
+## 🔄 Автозапуск бота при включении
+
+Чтобы не запускать бота вручную после каждой перезагрузки устройства, настройте автозапуск для вашей операционной системы:
+
+### 📱 Android (Termux:Boot)
+1. Установите приложение **Termux:Boot** из [F-Droid](https://f-droid.org) и один раз откройте его (чтобы система выдала ему права на автозапуск).
+2. Создайте папку и скрипт загрузки:
+   ```bash
+   mkdir -p ~/.termux/boot
+   cat << 'EOF' > ~/.termux/boot/start_warp_bot.sh
+   #!/data/data/com.termux/files/usr/bin/sh
+   termux-wake-lock
+   cd ~/warp-singbox-bot && python warp_bot-v8.3.py > ~/bot.log 2>&1 &
+   EOF
+   chmod +x ~/.termux/boot/start_warp_bot.sh
+   ```
+3. Отключите экономию заряда (контроль активности) в настройках Android для **Termux** и **Termux:Boot**, чтобы система не выгружала бота в фоне.
+
+### 🐧 Linux / VPS (systemd)
+1. Создайте системный сервис (замените `USER` на имя вашего пользователя, если запускаете не от `root`):
+   ```bash
+   cat << 'EOF' | sudo tee /etc/systemd/system/warp-bot.service
+   [Unit]
+   Description=Warp-Bot 8.3
+   After=network-online.target
+   Wants=network-online.target
+
+   [Service]
+   Type=simple
+   User=root
+   WorkingDirectory=/root/warp-singbox-bot
+   ExecStart=/usr/bin/python3 /root/warp-singbox-bot/warp_bot-v8.3.py
+   Restart=always
+   RestartSec=5
+
+   [Install]
+   WantedBy=multi-user.target
+   EOF
+   ```
+2. Включите автозагрузку и запустите бота:
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now warp-bot
+   ```
+   *(Проверка статуса: `sudo systemctl status warp-bot`, просмотр логов: `journalctl -u warp-bot -f`).*
+
+### 🪟 Windows (Планировщик заданий / Автозагрузка)
+1. Создайте в папке с ботом файл **`start_bot.vbs`**, чтобы бот запускался в фоне без чёрного окна консоли (укажите свой путь к папке):
+   ```vbscript
+   Set WshShell = CreateObject("WScript.Shell")
+   WshShell.CurrentDirectory = "C:\warp-singbox-bot"
+   WshShell.Run "pythonw warp_bot-v8.3.py", 0, False
+   ```
+2. Нажмите `Win + R`, введите `shell:startup` и нажмите **Enter** — откроется папка автозагрузки Windows.
+3. Поместите ярлык на созданный файл `start_bot.vbs` в эту папку.
+   *(Примечание: для работы функции генерации через `warp_gen.sh` на Windows требуется Git Bash или WSL; резервная генерация через API Cloudflare работает сразу).*
+
+---
+
 ## 💬 Команды бота
 
 Полный список — в боте по команде `/help`. Основные:
