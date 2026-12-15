@@ -26,12 +26,16 @@
 ## 🚀 Быстрый старт (Termux / Android / Linux)
 
 ### 1. Установка зависимостей
+Установите системные пакеты и Python-библиотеки из `requirements.txt` (или вручную):
 ```bash
 pkg update && pkg upgrade -y
 pkg install python sing-box -y
-pip install aiogram aiohttp qrcode[pil] matplotlib
+curl -O https://githubusercontent.com
+pip install -r requirements.txt
 ```
-*(Для работы графиков скорости требуется `matplotlib`, для генерации QR-кодов — `qrcode[pil]`. Бот запустится и без них, но соответствующие функции будут недоступны).*
+*(Либо одной командой без файла: `pip install aiogram qrcode[pil] pillow matplotlib`. Для работы графиков скорости требуется `matplotlib`, для генерации QR-кодов — `qrcode[pil]` и `pillow`.)*
+
+---
 
 ### 2. Скачивание бота
 ```bash
@@ -60,6 +64,23 @@ python3 warp_bot-v8.4.py
    - **Сервер:** `127.0.0.1`
    - **Порт:** `10818`
 3. Бот начнёт подсчитывать скорость и объём переданных данных. Нажмите **«📊 График»**, чтобы получить визуальный график скорости Upload/Download.
+
+---
+
+## 🛠 Автономный генератор `warp_gen.sh` (без Telegram-бота)
+В репозитории также доступен самостоятельный Bash-скрипт **`warp_gen.sh`** для быстрой пакетной генерации конфигураций Cloudflare WARP / AmneziaWG (с обфускацией `I1` / `I2`) напрямую в папку `Downloads` на Android или Linux:
+
+1. Установите консольные утилиты и скачайте скрипт:
+   ```bash
+   pkg install wireguard-tools jq curl openssl-tool -y
+   curl -O https://githubusercontent.com
+   chmod +x warp_gen.sh
+   ```
+2. Запустите генерацию (по умолчанию создаётся 5 конфигов `WARP_1.conf` ... `WARP_5.conf`):
+   ```bash
+   ./warp_gen.sh
+   ```
+   *(Можно задать своё количество и MTU: `COUNT=10 MTU=1280 ./warp_gen.sh`).*
 
 ---
 
