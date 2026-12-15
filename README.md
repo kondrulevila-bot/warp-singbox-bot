@@ -35,11 +35,12 @@ pip install aiogram aiohttp qrcode[pil] matplotlib
 
 ### 2. Скачивание бота
 ```bash
-curl -O https://githubusercontent.com
+curl -O https://raw.githubusercontent.com/kondrulevila-bot/warp-singbox-bot/main/warp_bot-v8.4.py
+
 ```
 
 ### 3. Настройка переменных окружения
-Получите токен у [@BotFather](https://t.me) и свой цифровой ID у [@userinfobot](https://t.me):
+ Получите токен у [@BotFather](https://t.me/BotFather) и свой цифровой ID у [@userinfobot](https://t.me/userinfobot):
 ```bash
 export BOT_TOKEN="1234567890:AAF_ваш_токен_от_BotFather"
 export ADMIN_IDS="123456789"
