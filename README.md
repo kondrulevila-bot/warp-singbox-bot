@@ -30,7 +30,7 @@
 ```bash
 pkg update && pkg upgrade -y
 pkg install python sing-box -y
-curl -O https://githubusercontent.com
+curl -O https://raw.githubusercontent.com/kondrulevila-bot/warp-singbox-bot/main/requirements.txt
 pip install -r requirements.txt
 ```
 *(Либо одной командой без файла: `pip install aiogram qrcode[pil] pillow matplotlib`. Для работы графиков скорости требуется `matplotlib`, для генерации QR-кодов — `qrcode[pil]` и `pillow`.)*
@@ -73,7 +73,7 @@ python3 warp_bot-v8.4.py
 1. Установите консольные утилиты и скачайте скрипт:
    ```bash
    pkg install wireguard-tools jq curl openssl-tool -y
-   curl -O https://githubusercontent.com
+   curl -O https://raw.githubusercontent.com/kondrulevila-bot/warp-singbox-bot/main/warp_gen.sh
    chmod +x warp_gen.sh
    ```
 2. Запустите генерацию (по умолчанию создаётся 5 конфигов `WARP_1.conf` ... `WARP_5.conf`):
