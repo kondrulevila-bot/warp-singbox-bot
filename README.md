@@ -32,8 +32,8 @@ pip install aiogram aiohttp qrcode pillow matplotlib
 2. **Скачайте файлы бота:**
 ```bash
 U="https://raw.githubusercontent"
-curl -O "\${U}.com/kondrulevila-bot/warp-singbox-bot/main/warp_bot-v8.5.py"
-curl -O "\${U}.com/kondrulevila-bot/warp-singbox-bot/main/warp_gen.sh"
+curl -O "${U}.com/kondrulevila-bot/warp-singbox-bot/main/warp_bot-v8.5.py"
+curl -O "${U}.com/kondrulevila-bot/warp-singbox-bot/main/warp_gen.sh"
 chmod +x warp_gen.sh
 ```
 
