@@ -5,6 +5,44 @@
 
 ---
 
+## [9.0] — 2026-12-19
+
+### Добавлено
+
+- 🧩 **Мульти-протокол VLESS / HY2 / TUIC:** импорт по ссылке (`vless://`, `hysteria2://`, `hy2://`, `tuic://`), парсинг (`parse_external_uri`), конвертация в sing-box outbound (`ext_uri_to_singbox_outbound`), поддержка в списке/карточке/подписке.
+- ⛓ **Chain-цепочки:** WARP-in-WARP (`chain_wiw_*`) и VLESS+WARP (`chain_ext_*`) — экспорт sing-box JSON с двумя endpoints/outbounds и split-правилами RU.
+- 🧭 **Split Tunneling:** `build_split_rules_singbox(split_ru=True)` — RU-домены и приватные IP напрямую, остальное через proxy.
+- 🌐 **WebUI:** локальная панель `/panel/{token}` — список профилей, быстрая генерация WARP, ссылки на подписки; `/panel/{token}/gen` (POST).
+- 📄 **Xray JSON для v2rayNG:** `conf_to_xray_json` — конвертация `.conf` (WARP/AWG) в Xray JSON с `noises` для AmneziaWG.
+- 🧪 **`conf_to_singbox_json`:** конвертация `.conf` → sing-box JSON с `endpoints` (1.11+) и fallback на `outbounds` (старые версии).
+
+### Исправлено (24 патча стабильности)
+
+- 🛠 `@dp.error()` → `@dp.errors()` (корректный декоратор aiogram 3.x).
+- 🛠 Восстановление из `.bak`: `PRAGMA wal_checkpoint(TRUNCATE)`, `_db_lock`, удаление `-wal`/`-shm` — без порчи БД.
+- 🛠 `_save_db_sync`: новым конфигам сразу присваивается `id` (без ожидания `load_db`).
+- 🛠 IPv6: `check_udp_warp` выбирает `AF_INET6` по версии IP; `_conf_to_wg_uri` оборачивает IPv6 в `[ ]`; ключи base64 не url-кодируются.
+- 🛠 URL-конфиги: `endpoint` берётся из URI (не `ENDPOINTS[0]`); `update_endpoint_in_conf` обновляет host:port в URI; `update_mtu_in_conf` / `update_awg_in_conf` для URI — no-op.
+- 🛠 `monitor_loop`: `dt` считается от последнего **успешного** опроса Clash API — скорость не завышается после сбоев.
+- 🛠 `parse_awg_params`: не-AWG ключи (`MTU`, `PersistentKeepalive`, `ListenPort`) игнорируются, а не считаются ошибками.
+- 🛠 QR / sing-box JSON / Xray JSON для URL-конфигов — понятные сообщения вместо `ValueError("В конфиге нет PrivateKey")`.
+- 🛠 `truncate_html`: обрезка по строкам с балансировкой `<b>` — без `can't parse entities`.
+- 🛠 `cb.answer` → `safe_answer` (81 замена) — без двойных answer и «съеденных» alert-ов.
+- - 🛠 `run_generation`: при лимите `MAX_CONFIGS` добавляется сколько влезает (а не отбрасывается всё), сообщение «добавлено N из M».
+- 🛠 `_generate_via_api_sync`: лог о частичной генерации (N из M).
+- 🛠 `confirm_clear_db`: чистит `configs` + `events` + `audit` + `traffic`; `stats.total_created` сохраняется.
+- 🛠 Язык пользователя (`user_lang`) в `run_diagnostics`, `cb_diag` (кнопки), `cmd_cancel_msg`, `cmd_cancel`, `cmd_stats`, `get_main_menu()`.
+- 🛠 ZIP через `build_zip_bytes` в `cmd_export_all`, `export_zip_tg`, `export_zip_phone` (без дублирования).
+- 🛠 `monitor_loop` добавлен в `_background_tasks` — `/health` показывает корректный счётчик.
+- 🛠 `autobackup_loop`: `last_autobackup_ts` ставится только при успешной отправке.
+- 🛠 `_handle_webui_gen`: при пустом `api_confs` — редирект с `?err=gen`, баннер в WebUI.
+- 🛠 `check_dead_endpoints_loop`: кандидат на замену проверяется честной UDP-пробой (а не только ICMP).
+- 🛠 `session`: `_connector_init.update(...)` обёрнут в `suppress(Exception)` (безопасно на импорте, не падает при изменении приватного API).
+- 🛠 `_ANSWERED_CALLBACKS`: TTL-кэш (60 сек) вместо глобального set с очисткой.
+- 🛠 `/diag N`: работает и по `id` из карточки, и по порядковому номеру из списка.
+
+---
+
 ## [8.5] — 2026-12-18
 
 ### Добавлено
