@@ -21,6 +21,7 @@
 - 🗄 **SQLite WAL + `SQLiteFSMStorage`:** точечная запись, состояния меню переживают перезапуск.
 - 🌐 **Мультиязычность RU / EN** (персонально в `user_lang`).
 - 🛠 **24 патча стабильности:** корректная обрезка HTML, `safe_answer` против двойных `cb.answer`, безопасное восстановление из `.bak` (WAL + lock), `id` после вставки в БД, IPv6 в UDP-пробе и URI, URL-конфиги в массе операций, `monitor_loop` dt после сбоев Clash API, `parse_awg_params` без ложных ошибок, QR/JSON для URL, частичная генерация при лимите, язык пользователя в диагностике/меню/статистике, ZIP через `build_zip_bytes`, `monitor_loop` в `/health`, `autobackup_loop` timestamp при успехе, WebUI баннер ошибки API, UDP-проверка кандидатов при автообновлении, TTL-кэш `_ANSWERED_CALLBACKS`, `/diag N` по номеру из списка.
+- 🛠 **`mon_chart` в subprocess:** график строится в отдельном процессе (`subprocess` + `matplotlib`), чтобы segfault matplotlib в Termux не ронял бота.
 
 ---
 
