@@ -16,7 +16,7 @@
 - 📄 **Xray JSON для v2rayNG:** `conf_to_xray_json` — конвертация `.conf` (WARP/AWG) в Xray JSON с `noises` для AmneziaWG.
 - 🧪 **`conf_to_singbox_json`:** конвертация `.conf` → sing-box JSON с `endpoints` (1.11+) и fallback на `outbounds` (старые версии).
 
-### Исправлено (24 патча стабильности)
+### Исправлено (25 патчей стабильности)
 
 - 🛠 `@dp.error()` → `@dp.errors()` (корректный декоратор aiogram 3.x).
 - 🛠 Восстановление из `.bak`: `PRAGMA wal_checkpoint(TRUNCATE)`, `_db_lock`, удаление `-wal`/`-shm` — без порчи БД.
@@ -40,6 +40,7 @@
 - 🛠 `session`: `_connector_init.update(...)` обёрнут в `suppress(Exception)` (безопасно на импорте, не падает при изменении приватного API).
 - 🛠 `_ANSWERED_CALLBACKS`: TTL-кэш (60 сек) вместо глобального set с очисткой.
 - 🛠 `/diag N`: работает и по `id` из карточки, и по порядковому номеру из списка.
+- 🛠 `mon_chart`: график строится в отдельном процессе (`subprocess` + `matplotlib`), чтобы segfault matplotlib в Termux не ронял бота.
 
 ---
 
