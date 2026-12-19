@@ -28,7 +28,7 @@
 - 🛠 QR / sing-box JSON / Xray JSON для URL-конфигов — понятные сообщения вместо `ValueError("В конфиге нет PrivateKey")`.
 - 🛠 `truncate_html`: обрезка по строкам с балансировкой `<b>` — без `can't parse entities`.
 - 🛠 `cb.answer` → `safe_answer` (81 замена) — без двойных answer и «съеденных» alert-ов.
-- - 🛠 `run_generation`: при лимите `MAX_CONFIGS` добавляется сколько влезает (а не отбрасывается всё), сообщение «добавлено N из M».
+- 🛠 `run_generation`: при лимите `MAX_CONFIGS` добавляется сколько влезает (а не отбрасывается всё), сообщение «добавлено N из M».
 - 🛠 `_generate_via_api_sync`: лог о частичной генерации (N из M).
 - 🛠 `confirm_clear_db`: чистит `configs` + `events` + `audit` + `traffic`; `stats.total_created` сохраняется.
 - 🛠 Язык пользователя (`user_lang`) в `run_diagnostics`, `cb_diag` (кнопки), `cmd_cancel_msg`, `cmd_cancel`, `cmd_stats`, `get_main_menu()`.
