@@ -25,7 +25,7 @@
 Откройте **Termux**, вставьте эту строчку целиком и нажмите Enter:
 
 ```bash
-curl -sL https://githubusercontent.com | bash
+curl -sL https://githubusercontent.com/kondrulevila-bot/warp-singbox-bot/main/install.sh | bash
 ```
 
 Скрипт сам установит все программы, попросит вставить **токен бота** и **ваш ID**, после чего запустит бота и настроит его автоматический запуск при каждом открытии Termux.
