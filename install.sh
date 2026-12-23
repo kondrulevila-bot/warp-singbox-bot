@@ -10,7 +10,7 @@ pip install --upgrade pip
 pip install aiogram aiohttp aiohttp-socks qrcode pillow matplotlib
 
 echo "=== Скачивание актуальной версии бота ==="
-curl -sL "https://githubusercontent.com/kondrulevila-bot/warp-singbox-bot/main/warp_bot-v10.0.py" -o ~/warp_bot.py
+curl -sL "https://raw.githubusercontent.com/kondrulevila-bot/warp-singbox-bot/main/warp_bot-v10.0.py" -o ~/warp_bot.py
 
 if [ ! -f ~/bot_token.txt ]; then
     read -p "Вставьте токен бота от @BotFather: " BOT_T
