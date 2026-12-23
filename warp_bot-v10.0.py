@@ -3775,7 +3775,7 @@ async def _generate_flow(message: Message, state: FSMContext, endpoint: str, use
 # Запасной источник: API Cloudflare
 # ==========================================
 CF_API_HOSTS = ("api.cloudflareclient.com", "engage.cloudflareclient.com")
-CF_API_PATH = "/v0a2158/reg"
+CF_API_PATH = "/v0a4005/reg"
 
 
 def _gen_keypair_sync() -> tuple[bytes, bytes]:
@@ -3801,12 +3801,12 @@ def _register_warp_sync(pub_raw: bytes) -> dict:
         "key": pub_url, "install_id": str(uuid.uuid4()),
         "fcm_token": f"{uuid.uuid4()}:APA91b",
         "tos": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-        "model": "PC", "locale": "en_US", "app_version": "6.39", "type": "Android",
+        "model": "Pixel 7", "locale": "en_US", "app_version": "6.39", "type": "Android",
     }).encode()
     headers = {
         "Content-Type": "application/json; charset=UTF-8",
         "User-Agent": "okhttp/3.12.1",
-        "CF-Client-Version": "a-6.39-2979",
+        "CF-Client-Version": "a-6.81-4005",
     }
     last_err = None
     for host in CF_API_HOSTS:
@@ -3853,14 +3853,20 @@ def _build_warp_conf(priv_raw: bytes, reg: dict) -> str:
 
 def _generate_via_api_sync(count: int) -> list[str]:
     confs: list[str] = []
-    for _ in range(max(1, min(5, count))):
+    if os.path.exists(SCRIPT_PATH):
         try:
-            priv_raw, pub_raw = _gen_keypair_sync()
-            reg = _register_warp_sync(pub_raw)
-            confs.append(_build_warp_conf(priv_raw, reg))
+            env = os.environ.copy()
+            env["COUNT"] = str(max(1, min(5, count)))
+            subprocess.run(["bash", SCRIPT_PATH], env=env, timeout=GENERATION_TIMEOUT, check=False)
+            for fp in sorted(glob.glob(os.path.join(DL_DIR, "WARP_*.conf"))):
+                with open(fp, "r", encoding="utf-8") as cf:
+                    confs.append(cf.read())
+                with suppress(OSError):
+                    os.remove(fp)
+            if confs:
+                return confs
         except Exception as e:
-            log.warning("Запасная генерация не удалась: %s", e)
-            break
+            log.warning("Вызов warp_gen.sh из веб-панели не удался: %s", e)
     return confs
 
 
