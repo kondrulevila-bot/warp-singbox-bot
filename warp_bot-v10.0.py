@@ -254,12 +254,6 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     handlers=[
         logging.StreamHandler(sys.stdout),
-        RotatingFileHandler(
-            os.path.join(HOME, "warp_bot.log"),
-            maxBytes=5 * 1024 * 1024,
-            backupCount=3,
-            encoding="utf-8",
-        ),
     ],
 )
 log = logging.getLogger("warp_bot")
@@ -323,6 +317,7 @@ async def send_android_notify(title: str, content: str, nid: str = "warp_bot"):
 # БАЗА ДАННЫХ
 # ==========================================
 _db_conn: Optional[sqlite3.Connection] = None
+_thread_lock = threading.Lock()
 
 
 def _get_conn() -> sqlite3.Connection:
@@ -390,43 +385,47 @@ class SQLiteFSMStorage(BaseStorage):
         scope = self._scope(key)
         st = state.state if hasattr(state, "state") else (state or "")
         def _op():
-            conn = _get_conn()
-            with conn:
-                conn.execute(
-                    "INSERT INTO fsm (scope, state, data) VALUES (?, ?, '') "
-                    "ON CONFLICT(scope) DO UPDATE SET state=excluded.state",
-                    (scope, st),
-                )
+            with _thread_lock:
+                conn = _get_conn()
+                with conn:
+                    conn.execute(
+                        "INSERT INTO fsm (scope, state, data) VALUES (?, ?, '') "
+                        "ON CONFLICT(scope) DO UPDATE SET state=excluded.state",
+                        (scope, st),
+                    )
         await asyncio.to_thread(_op)
 
     async def get_state(self, key) -> Optional[str]:
         scope = self._scope(key)
         def _op():
-            row = _get_conn().execute(
-                "SELECT state FROM fsm WHERE scope=?", (scope,)
-            ).fetchone()
-            return row["state"] if row and row["state"] else None
+            with _thread_lock:
+                row = _get_conn().execute(
+                    "SELECT state FROM fsm WHERE scope=?", (scope,)
+                ).fetchone()
+                return row["state"] if row and row["state"] else None
         return await asyncio.to_thread(_op)
 
     async def set_data(self, key, data: dict) -> None:
         scope = self._scope(key)
         raw = json.dumps(data or {}, ensure_ascii=False)
         def _op():
-            conn = _get_conn()
-            with conn:
-                conn.execute(
-                    "INSERT INTO fsm (scope, state, data) VALUES (?, '', ?) "
-                    "ON CONFLICT(scope) DO UPDATE SET data=excluded.data",
-                    (scope, raw),
-                )
+            with _thread_lock:
+                conn = _get_conn()
+                with conn:
+                    conn.execute(
+                        "INSERT INTO fsm (scope, state, data) VALUES (?, '', ?) "
+                        "ON CONFLICT(scope) DO UPDATE SET data=excluded.data",
+                        (scope, raw),
+                    )
         await asyncio.to_thread(_op)
 
     async def get_data(self, key) -> dict:
         scope = self._scope(key)
         def _op():
-            row = _get_conn().execute(
-                "SELECT data FROM fsm WHERE scope=?", (scope,)
-            ).fetchone()
+            with _thread_lock:
+                row = _get_conn().execute(
+                    "SELECT data FROM fsm WHERE scope=?", (scope,)
+                ).fetchone()
             if not row or not row["data"]:
                 return {}
             try:
@@ -616,16 +615,18 @@ def resolve_cfg(db: dict, cfg_id: int) -> tuple[Optional[int], Optional[dict]]:
 
 async def get_user_lang(user_id: int) -> str:
     def _op():
-        r = _get_conn().execute("SELECT lang FROM user_lang WHERE user_id=?", (user_id,)).fetchone()
-        return r["lang"] if r and r["lang"] in TEXTS else "ru"
+        with _thread_lock:
+            r = _get_conn().execute("SELECT lang FROM user_lang WHERE user_id=?", (user_id,)).fetchone()
+            return r["lang"] if r and r["lang"] in TEXTS else "ru"
     return await asyncio.to_thread(_op)
 
 async def set_user_lang(user_id: int, lang: str):
     lang = lang if lang in TEXTS else "ru"
     def _op():
-        conn = _get_conn()
-        with conn:
-            conn.execute("INSERT INTO user_lang (user_id, lang) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET lang=excluded.lang", (user_id, lang))
+        with _thread_lock:
+            conn = _get_conn()
+            with conn:
+                conn.execute("INSERT INTO user_lang (user_id, lang) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET lang=excluded.lang", (user_id, lang))
     await asyncio.to_thread(_op)
 
 def is_valid_index(idx: int, length: int) -> bool:
@@ -775,96 +776,98 @@ def _sanitize_db_structure(data: dict) -> dict:
 
 
 def _load_db_sync() -> dict:
-    conn = _get_conn()
-    configs = [
-        {"id": r["id"], "name": r["name"], "content": r["content"], "endpoint": r["endpoint"],
-         "owner": r["owner"], "owner_id": r["owner_id"], "created": r["created"]}
-        for r in conn.execute("SELECT * FROM configs ORDER BY id")
-    ]
-    total_created = 0
-    row = conn.execute("SELECT v FROM kv WHERE k='total_created'").fetchone()
-    if row:
-        with suppress(ValueError, TypeError):
-            total_created = int(row["v"])
-    events = {r["d"]: r["n"] for r in conn.execute("SELECT d, n FROM events")}
-    return {"configs": configs, "stats": {"total_created": total_created}, "events": events}
+    with _thread_lock:
+        conn = _get_conn()
+        configs = [
+            {"id": r["id"], "name": r["name"], "content": r["content"], "endpoint": r["endpoint"],
+             "owner": r["owner"], "owner_id": r["owner_id"], "created": r["created"]}
+            for r in conn.execute("SELECT * FROM configs ORDER BY id")
+        ]
+        total_created = 0
+        row = conn.execute("SELECT v FROM kv WHERE k='total_created'").fetchone()
+        if row:
+            with suppress(ValueError, TypeError):
+                total_created = int(row["v"])
+        events = {r["d"]: r["n"] for r in conn.execute("SELECT d, n FROM events")}
+        return {"configs": configs, "stats": {"total_created": total_created}, "events": events}
 
 
 def _save_db_sync(data: dict):
     """Точечная запись: сравниваем желаемое состояние с текущим и пишем
     только реально изменившиеся строки. Бэкап создаётся лишь при изменениях.
     Новым конфигам сразу присваивается id из БД."""
-    conn = _get_conn()
-    new_configs = data.get("configs", [])
-    cur = conn.execute(
-        "SELECT id, name, content, endpoint, owner, owner_id, created FROM configs ORDER BY id"
-    ).fetchall()
+    with _thread_lock:
+        conn = _get_conn()
+        new_configs = data.get("configs", [])
+        cur = conn.execute(
+            "SELECT id, name, content, endpoint, owner, owner_id, created FROM configs ORDER BY id"
+        ).fetchall()
 
-    cur_by_id = {r["id"]: r for r in cur}
-    updates, inserts, seen_ids = [], [], set()
-    insert_refs = []  # ссылки на элементы new_configs, которым нужен id
-    for c in new_configs:
-        vals = (
-            str(c.get("name", "Конфиг"))[:30], str(c.get("content", "")),
-            str(c.get("endpoint", "")), str(c.get("owner", ""))[:32],
-            int(c.get("owner_id") or 0), str(c.get("created", "")),
-        )
-        cid = c.get("id")
-        if isinstance(cid, int) and cid in cur_by_id:
-            seen_ids.add(cid)
-            row = cur_by_id[cid]
-            if (row["name"], row["content"], row["endpoint"], row["owner"], row["owner_id"], row["created"]) != vals:
-                updates.append((*vals, cid))
-        else:
-            inserts.append(vals)
-            insert_refs.append(c)
-    deletes = [(cid,) for cid in cur_by_id if cid not in seen_ids]
-
-    total = str(int(data.get("stats", {}).get("total_created", 0)))
-    kv_row = conn.execute("SELECT v FROM kv WHERE k='total_created'").fetchone()
-    kv_changed = not kv_row or kv_row["v"] != total
-
-    events_new = {str(d)[:10]: int(n) for d, n in (data.get("events") or {}).items()}
-    events_cur = {r["d"]: r["n"] for r in conn.execute("SELECT d, n FROM events")}
-    events_up = [(d, n) for d, n in events_new.items() if events_cur.get(d) != n]
-    events_del = [(d,) for d in set(events_cur) - set(events_new)]
-
-    if not (updates or inserts or deletes or kv_changed or events_up or events_del):
-        return  # нечего писать — не трогаем файл вообще
-
-    if os.path.exists(DB_FILE):
-        with suppress(OSError):
-            shutil.copy2(DB_FILE, DB_FILE + ".bak")
-
-    max_id_before = max((r["id"] for r in cur), default=0)
-
-    with conn:
-        for row_id, vals in ((u[-1], u[:-1]) for u in updates):
-            conn.execute(
-                "UPDATE configs SET name=?, content=?, endpoint=?, owner=?, owner_id=?, created=? WHERE id=?",
-                (*vals, row_id),
+        cur_by_id = {r["id"]: r for r in cur}
+        updates, inserts, seen_ids = [], [], set()
+        insert_refs = []  # ссылки на элементы new_configs, которым нужен id
+        for c in new_configs:
+            vals = (
+                str(c.get("name", "Конфиг"))[:30], str(c.get("content", "")),
+                str(c.get("endpoint", "")), str(c.get("owner", ""))[:32],
+                int(c.get("owner_id") or 0), str(c.get("created", "")),
             )
-        conn.executemany(
-            "INSERT INTO configs (name, content, endpoint, owner, owner_id, created) VALUES (?,?,?,?,?,?)",
-            inserts,
-        )
-        conn.executemany("DELETE FROM configs WHERE id=?", deletes)
-        if kv_changed:
-            conn.execute("INSERT OR REPLACE INTO kv (k, v) VALUES ('total_created', ?)", (total,))
-        conn.executemany("INSERT OR REPLACE INTO events (d, n) VALUES (?, ?)", events_up)
-        conn.executemany("DELETE FROM events WHERE d=?", events_del)
+            cid = c.get("id")
+            if isinstance(cid, int) and cid in cur_by_id:
+                seen_ids.add(cid)
+                row = cur_by_id[cid]
+                if (row["name"], row["content"], row["endpoint"], row["owner"], row["owner_id"], row["created"]) != vals:
+                    updates.append((*vals, cid))
+            else:
+                inserts.append(vals)
+                insert_refs.append(c)
+        deletes = [(cid,) for cid in cur_by_id if cid not in seen_ids]
 
-    # Присваиваем id новым конфигам, чтобы data сразу был актуален
-    if insert_refs:
-        try:
-            rows = conn.execute(
-                "SELECT id FROM configs WHERE id > ? ORDER BY id", (max_id_before,)
-            ).fetchall()
-            if len(rows) == len(insert_refs):
-                for c, r in zip(insert_refs, rows):
-                    c["id"] = r["id"]
-        except Exception:
-            log.debug("Не удалось присвоить id новым конфигам", exc_info=True)
+        total = str(int(data.get("stats", {}).get("total_created", 0)))
+        kv_row = conn.execute("SELECT v FROM kv WHERE k='total_created'").fetchone()
+        kv_changed = not kv_row or kv_row["v"] != total
+
+        events_new = {str(d)[:10]: int(n) for d, n in (data.get("events") or {}).items()}
+        events_cur = {r["d"]: r["n"] for r in conn.execute("SELECT d, n FROM events")}
+        events_up = [(d, n) for d, n in events_new.items() if events_cur.get(d) != n]
+        events_del = [(d,) for d in set(events_cur) - set(events_new)]
+
+        if not (updates or inserts or deletes or kv_changed or events_up or events_del):
+            return  # нечего писать — не трогаем файл вообще
+
+        if os.path.exists(DB_FILE):
+            with suppress(OSError):
+                shutil.copy2(DB_FILE, DB_FILE + ".bak")
+
+        max_id_before = max((r["id"] for r in cur), default=0)
+
+        with conn:
+            for row_id, vals in ((u[-1], u[:-1]) for u in updates):
+                conn.execute(
+                    "UPDATE configs SET name=?, content=?, endpoint=?, owner=?, owner_id=?, created=? WHERE id=?",
+                    (*vals, row_id),
+                )
+            conn.executemany(
+                "INSERT INTO configs (name, content, endpoint, owner, owner_id, created) VALUES (?,?,?,?,?,?)",
+                inserts,
+            )
+            conn.executemany("DELETE FROM configs WHERE id=?", deletes)
+            if kv_changed:
+                conn.execute("INSERT OR REPLACE INTO kv (k, v) VALUES ('total_created', ?)", (total,))
+            conn.executemany("INSERT OR REPLACE INTO events (d, n) VALUES (?, ?)", events_up)
+            conn.executemany("DELETE FROM events WHERE d=?", events_del)
+
+        # Присваиваем id новым конфигам, чтобы data сразу был актуален
+        if insert_refs:
+            try:
+                rows = conn.execute(
+                    "SELECT id FROM configs WHERE id > ? ORDER BY id", (max_id_before,)
+                ).fetchall()
+                if len(rows) == len(insert_refs):
+                    for c, r in zip(insert_refs, rows):
+                        c["id"] = r["id"]
+            except Exception:
+                log.debug("Не удалось присвоить id новым конфигам", exc_info=True)
 
 
 async def load_db() -> dict:
@@ -888,14 +891,16 @@ async def update_db(mutate: Callable[[dict], object]):
 
 
 def _get_setting_sync(key: str, default=None):
-    row = _get_conn().execute("SELECT v FROM settings WHERE k=?", (key,)).fetchone()
-    return row["v"] if row else default
+    with _thread_lock:
+        row = _get_conn().execute("SELECT v FROM settings WHERE k=?", (key,)).fetchone()
+        return row["v"] if row else default
 
 
 def _set_setting_sync(key: str, value):
-    conn = _get_conn()
-    with conn:
-        conn.execute("INSERT OR REPLACE INTO settings (k, v) VALUES (?, ?)", (key, str(value)))
+    with _thread_lock:
+        conn = _get_conn()
+        with conn:
+            conn.execute("INSERT OR REPLACE INTO settings (k, v) VALUES (?, ?)", (key, str(value)))
 
 
 async def get_setting(key: str, default=None):
@@ -1828,20 +1833,21 @@ def _fmt_bytes(n: float) -> str:
    
   
 def _audit_sync(user_id: int, action: str, target: str = "", details: str = ""):
-    try:
-        now = datetime.now(timezone.utc).isoformat()
-        conn = _get_conn()
-        with conn:
-            conn.execute(
-                "INSERT INTO audit (ts, user_id, action, target, details) VALUES (?, ?, ?, ?, ?)",
-                (now, int(user_id), action[:64], target[:128], details[:512]),
-            )
-            conn.execute(
-                "DELETE FROM audit WHERE id NOT IN "
-                "(SELECT id FROM audit ORDER BY id DESC LIMIT 500)"
-            )
-    except Exception:
-        log.warning("audit failed", exc_info=True)
+    with _thread_lock:
+        try:
+            now = datetime.now(timezone.utc).isoformat()
+            conn = _get_conn()
+            with conn:
+                conn.execute(
+                    "INSERT INTO audit (ts, user_id, action, target, details) VALUES (?, ?, ?, ?, ?)",
+                    (now, int(user_id), action[:64], target[:128], details[:512]),
+                )
+                conn.execute(
+                    "DELETE FROM audit WHERE id NOT IN "
+                    "(SELECT id FROM audit ORDER BY id DESC LIMIT 500)"
+                )
+        except Exception:
+            log.warning("audit failed", exc_info=True)
 
 
 async def audit(user_id: int, action: str, target: str = "", details: str = ""):
@@ -1849,44 +1855,47 @@ async def audit(user_id: int, action: str, target: str = "", details: str = ""):
 
 
 def _traffic_snapshot_sync(cfg_id: Optional[int], up_delta: int, down_delta: int):
-    if not isinstance(cfg_id, int) or cfg_id < 0:
-        return
-    try:
-        now = datetime.now(timezone.utc).isoformat()
-        conn = _get_conn()
-        with conn:
-            conn.execute(
-                "INSERT INTO traffic (config_id, ts, up_bytes, down_bytes) VALUES (?, ?, ?, ?)",
-                (cfg_id, now, int(up_delta), int(down_delta)),
-            )
-            conn.execute(
-                "DELETE FROM traffic WHERE id NOT IN "
-                "(SELECT id FROM traffic ORDER BY id DESC LIMIT ?)",
-                (TRAFFIC_MAX_ROWS,),
-            )
-    except Exception:
-        log.warning("Не удалось записать снимок трафика", exc_info=True)
+    with _thread_lock:
+        if not isinstance(cfg_id, int) or cfg_id < 0:
+            return
+        try:
+            now = datetime.now(timezone.utc).isoformat()
+            conn = _get_conn()
+            with conn:
+                conn.execute(
+                    "INSERT INTO traffic (config_id, ts, up_bytes, down_bytes) VALUES (?, ?, ?, ?)",
+                    (cfg_id, now, int(up_delta), int(down_delta)),
+                )
+                conn.execute(
+                    "DELETE FROM traffic WHERE id NOT IN "
+                    "(SELECT id FROM traffic ORDER BY id DESC LIMIT ?)",
+                    (TRAFFIC_MAX_ROWS,),
+                )
+        except Exception:
+            log.warning("Не удалось записать снимок трафика", exc_info=True)
 
 
 def _traffic_rows_sync(limit: int = 10) -> list[tuple[int, str, int, int]]:
-    try:
-        rows = _get_conn().execute(
-            "SELECT config_id, ts, up_bytes, down_bytes FROM traffic ORDER BY id DESC LIMIT ?",
-            (limit,),
-        ).fetchall()
-        return [(r["config_id"], r["ts"], r["up_bytes"], r["down_bytes"]) for r in rows]
-    except Exception:
-        return []
+    with _thread_lock:
+        try:
+            rows = _get_conn().execute(
+                "SELECT config_id, ts, up_bytes, down_bytes FROM traffic ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return [(r["config_id"], r["ts"], r["up_bytes"], r["down_bytes"]) for r in rows]
+        except Exception:
+            return []
 
 
 def _traffic_totals_sync() -> tuple[int, int]:
-    try:
-        r = _get_conn().execute(
-            "SELECT COALESCE(SUM(up_bytes),0) AS u, COALESCE(SUM(down_bytes),0) AS d FROM traffic"
-        ).fetchone()
-        return int(r["u"]), int(r["d"])
-    except Exception:
-        return 0, 0
+    with _thread_lock:
+        try:
+            r = _get_conn().execute(
+                "SELECT COALESCE(SUM(up_bytes),0) AS u, COALESCE(SUM(down_bytes),0) AS d FROM traffic"
+            ).fetchone()
+            return int(r["u"]), int(r["d"])
+        except Exception:
+            return 0, 0
 
 
 async def _find_free_port() -> int:
