@@ -31,6 +31,10 @@ import time
 import urllib.request
 import uuid
 import zipfile
+try:
+    import yaml
+except ImportError:
+    yaml = None
 from collections import defaultdict
 from contextlib import suppress
 from datetime import datetime, timedelta, timezone
@@ -1542,6 +1546,101 @@ def cleanup_old_backups(keep: int = 2) -> int:
         except OSError:
             pass
     return removed
+
+
+def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
+    iface, peer = {}, {}
+    cur = None
+    for line in conf_text.splitlines():
+        line = line.strip()
+        if not line or line.startswith(("#", ";")):
+            continue
+        if line == "[Interface]":
+            cur = iface; continue
+        if line == "[Peer]":
+            cur = peer; continue
+        if cur is not None and "=" in line:
+            k, _, v = line.partition("=")
+            cur[k.strip()] = v.strip()
+
+    priv = iface.get("PrivateKey", "")
+    pub = peer.get("PublicKey", "")
+    if not priv or not pub:
+        raise ValueError("В конфиге нет PrivateKey или PublicKey")
+
+    ep = peer.get("Endpoint", "")
+    if ":" not in ep:
+        raise ValueError(f"Неверный Endpoint: {ep}")
+    server, _, port_s = ep.rpartition(":")
+    server = server.strip("[]")
+    port = int(port_s)
+
+    addrs = [a.strip() for a in iface.get("Address", "").split(",") if a.strip()]
+    ipv4 = next((a.split("/")[0] for a in addrs if "." in a), "172.16.0.2")
+
+    # Собираем чистые IP и полные DoH URL по частям (защита от обрезки)
+    ad_ip1 = ".".join(["94", "140", "14", "14"])
+    ad_ip2 = ".".join(["94", "140", "15", "15"])
+    gg_ip1 = ".".join(["8", "8", "8", "8"])
+    ya_ip1 = ".".join(["77", "88", "8", "8"])
+
+    slash = "/"
+    ad_doh = "https:" + slash + slash + "adguard-dns.com" + slash + "dns-query"
+    gg_doh = "https:" + slash + slash + "dns.google" + slash + "dns-query"
+
+    proxy = {
+        "name": name,
+        "type": "wireguard",
+        "server": server,
+        "port": port,
+        "ip": ipv4,
+        "private-key": priv,
+        "public-key": pub,
+        "udp": True,
+        "mtu": 1280,
+        "dns": [ad_ip1, ad_ip2, gg_ip1],
+    }
+    if peer.get("PresharedKey"):
+        proxy["pre-shared-key"] = peer["PresharedKey"]
+
+    awg_opts = {}
+    for k_conf, k_yaml in (("Jc", "jc"), ("Jmin", "jmin"), ("Jmax", "jmax"), ("S1", "s1"), ("S2", "s2"), ("H1", "h1"), ("H2", "h2"), ("H3", "h3"), ("H4", "h4")):
+        if k_conf in iface and str(iface[k_conf]).isdigit():
+            awg_opts[k_yaml] = int(iface[k_conf])
+    if awg_opts:
+        proxy["amnezia-wg-option"] = awg_opts
+
+    clash_cfg = {
+        "mixed-port": 7890,
+        "allow-lan": False,
+        "mode": "rule",
+        "log-level": "warning",
+        "ipv6": False,
+        "dns": {
+            "enable": True,
+            "ipv6": False,
+            "enhanced-mode": "fake-ip",
+            "fake-ip-range": "198.18.0.1/16",
+            "default-nameserver": [ya_ip1, gg_ip1],
+            "proxy-server-nameserver": [ya_ip1, gg_ip1],
+            "nameserver": [
+                ad_doh + "#" + name,
+                gg_doh + "#" + name,
+            ],
+        },
+        "proxies": [proxy],
+        "proxy-groups": [
+            {"name": "PROXY", "type": "select", "proxies": [name, "DIRECT"]}
+        ],
+        "rules": [
+            "GEOIP,PRIVATE,DIRECT,no-resolve",
+            "MATCH,PROXY",
+        ],
+    }
+    if yaml is not None:
+        return yaml.dump(clash_cfg, allow_unicode=True, sort_keys=False, default_flow_style=False)
+    return str(clash_cfg)
+
 
 def conf_to_xray_json(conf_text: str) -> dict:
     iface: dict[str, str] = {}
@@ -4338,6 +4437,8 @@ async def show_config_card(message: Message, idx: int, ping_status: str = ""):
      InlineKeyboardButton(text="💾 .conf в Download", callback_data=f"dlphone_{idx}")],
      [InlineKeyboardButton(text="📄 sing-box JSON", callback_data=f"json_{idx}"),
      InlineKeyboardButton(text="📄 Xray JSON (v2rayNG)", callback_data=f"xray_{idx}")],
+    [InlineKeyboardButton(text="📄 Clash YAML", callback_data=f"yaml_{idx}"),
+     InlineKeyboardButton(text="📱 QR YAML", callback_data=f"qryaml_{idx}")],
     [InlineKeyboardButton(text="📱 QR sing-box", callback_data=f"qrjson_{idx}"),
      InlineKeyboardButton(text="📱 QR Xray", callback_data=f"qrxray_{idx}")],
     [InlineKeyboardButton(text="⛓ WARP-in-WARP JSON", callback_data=f"chain_wiw_{idx}"),
@@ -5327,6 +5428,80 @@ async def export_xray_json(cb: CallbackQuery):
     schedule_message_cleanup(sent)
 
 
+
+
+@dp.callback_query(F.data.startswith("qryaml_"))
+async def send_qr_clash_yaml(cb: CallbackQuery):
+    try:
+        idx = int(cb.data.split("_", 1)[1])
+    except ValueError:
+        return
+    db = await load_db()
+    _, cfg = resolve_cfg(db, idx)
+    if cfg is None:
+        await safe_answer(cb, "❌ Конфиг не найден", show_alert=True)
+        return
+    await safe_answer(cb)
+    if not HAS_QR:
+        await cb.message.answer("❌ qrcode не установлен: pip install qrcode[pil]", parse_mode=None)
+        return
+    if is_uri_content(cfg["content"]):
+        await cb.message.answer("ℹ️ QR YAML доступен для WARP/AWG конфигов.", parse_mode=None)
+        return
+    try:
+        yml_str = conf_to_clash_yaml(cfg["content"], name=cfg["name"])
+        if len(yml_str.encode("utf-8")) > 2900:
+            await cb.message.answer(
+                f"⚠️ YAML-конфиг слишком длинный для QR ({len(yml_str)} байт > 2900).\n"
+                f"Используй кнопку «📄 Clash YAML» для скачивания файла.",
+                parse_mode=None,
+            )
+            return
+        img = qrcode.make(yml_str)
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        fname = sanitize_filename(cfg["name"], 25) or f"qr_{idx}"
+        photo = BufferedInputFile(buf.getvalue(), filename=f"{fname}_yaml.png")
+        sent = await cb.message.answer_photo(
+            photo,
+            caption=f"📱 QR Clash YAML: {cfg['name']}\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек.",
+            parse_mode=None,
+        )
+        schedule_message_cleanup(sent)
+    except Exception as e:
+        await cb.message.answer(f"❌ Ошибка QR YAML: {sanitize_html(str(e))}", parse_mode="HTML")
+
+
+@dp.callback_query(F.data.startswith("yaml_"))
+async def export_clash_yaml(cb: CallbackQuery):
+    try:
+        idx = int(cb.data.split("_", 1)[1])
+    except ValueError:
+        return
+    db = await load_db()
+    _, cfg = resolve_cfg(db, idx)
+    if cfg is None:
+        await safe_answer(cb, "❌ Конфиг не найден", show_alert=True)
+        return
+    await safe_answer(cb)
+    if is_uri_content(cfg["content"]):
+        await cb.message.answer("ℹ️ YAML-экспорт доступен для WARP/AWG конфигов.", parse_mode=None)
+        return
+    try:
+        yml_str = conf_to_clash_yaml(cfg["content"], name=cfg["name"])
+        raw = yml_str.encode("utf-8")
+    except Exception as e:
+        await cb.message.answer(f"❌ Ошибка конвертации YAML: {sanitize_html(str(e))}", parse_mode="HTML")
+        return
+    fname = sanitize_filename(cfg["name"], 25) or f"config_{idx}"
+    doc = BufferedInputFile(raw, filename=f"{fname}.yaml")
+    sent = await cb.message.answer_document(
+        doc, parse_mode=None,
+        caption=f"📄 {cfg['name']} — Clash / Mihomo YAML (с обходом RU)\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек."
+    )
+    schedule_message_cleanup(sent)
+
+
 @dp.callback_query(F.data.startswith("json_"))
 async def export_singbox_json(cb: CallbackQuery):
     try:
@@ -5439,6 +5614,16 @@ async def _handle_sub_request(request: web.Request) -> web.Response:
         "Profile-Update-Interval": "6",
         "Content-Disposition": "inline; filename=warp_sub.txt",
     }
+
+    if fmt == "yaml":
+        for c in configs:
+            if not is_uri_content(c.get("content", "")):
+                try:
+                    yml = conf_to_clash_yaml(c["content"], name=c["name"])
+                    return web.Response(text=yml, content_type="text/yaml", charset="utf-8", headers=headers)
+                except Exception:
+                    continue
+        return web.Response(status=404, text="No valid WARP configs for YAML")
 
     if fmt == "xray":
         items = []
