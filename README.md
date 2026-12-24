@@ -57,3 +57,7 @@ curl -sL https://raw.githubusercontent.com/kondrulevila-bot/warp-singbox-bot/mai
 
 ## Лицензия
 Проект распространяется по свободной лицензии MIT «как есть» для личного администрирования и диагностики сети.
+
+### Что нового:
+* Добавлен экспорт конфигураций в формате **Clash / Mihomo YAML** (`.yaml` файл и QR-код) для клиентов FlClash, FlClashX, Mihomo и NekoBox.
+* Встроена блокировка рекламы на уровне DNS (AdGuard DoH) внутри туннеля.
