@@ -1576,7 +1576,7 @@ def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
     port = int(port_s)
 
     addrs = [a.strip() for a in iface.get("Address", "").split(",") if a.strip()]
-    ipv4 = next((a.split("/")[0] for a in addrs if "." in a), "172.16.0.2")
+    ipv4 = next((a if "/" in a else a + "/32" for a in addrs if "." in a), "172.16.0.2/32")
 
     # Собираем чистые IP и полные DoH URL по частям (защита от обрезки)
     ad_ip1 = ".".join(["94", "140", "14", "14"])
@@ -1585,8 +1585,8 @@ def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
     ya_ip1 = ".".join(["77", "88", "8", "8"])
 
     slash = "/"
-    ad_doh = "https:" + slash + slash + "adguard-dns.com" + slash + "dns-query"
-    gg_doh = "https:" + slash + slash + "dns.google" + slash + "dns-query"
+    ad_doh = "https://adguard-dns.com"
+    gg_doh = "https://dns.google"
 
     proxy = {
         "name": name,
@@ -1597,17 +1597,29 @@ def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
         "private-key": priv,
         "public-key": pub,
         "udp": True,
-        "mtu": 1280,
+        "mtu": 1160,
+        "persistent-keepalive": 15,
         "dns": [ad_ip1, ad_ip2, gg_ip1],
     }
     if peer.get("PresharedKey"):
         proxy["pre-shared-key"] = peer["PresharedKey"]
+    res_raw = iface.get("Reserved", peer.get("Reserved", ""))
+    if res_raw:
+        nums = [int(x.strip()) for x in res_raw.strip("[]").split(",") if x.strip().isdigit()]
+        if len(nums) == 3:
+            proxy["reserved"] = nums
 
     awg_opts = {}
     for k_conf, k_yaml in (("Jc", "jc"), ("Jmin", "jmin"), ("Jmax", "jmax"), ("S1", "s1"), ("S2", "s2"), ("H1", "h1"), ("H2", "h2"), ("H3", "h3"), ("H4", "h4")):
         if k_conf in iface and str(iface[k_conf]).isdigit():
             awg_opts[k_yaml] = int(iface[k_conf])
     if awg_opts:
+        awg_opts.setdefault("s1", 0)
+        awg_opts.setdefault("s2", 0)
+        awg_opts.setdefault("h1", 1)
+        awg_opts.setdefault("h2", 2)
+        awg_opts.setdefault("h3", 3)
+        awg_opts.setdefault("h4", 4)
         proxy["amnezia-wg-option"] = awg_opts
 
     clash_cfg = {
@@ -1621,9 +1633,11 @@ def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
             "ipv6": False,
             "enhanced-mode": "fake-ip",
             "fake-ip-range": "198.18.0.1/16",
-            "default-nameserver": [ya_ip1, gg_ip1],
-            "proxy-server-nameserver": [ya_ip1, gg_ip1],
+            "default-nameserver": [gg_ip1, ya_ip1],
+            "proxy-server-nameserver": [gg_ip1, ya_ip1],
             "nameserver": [
+                ad_ip1 + "#" + name,
+                gg_ip1 + "#" + name,
                 ad_doh + "#" + name,
                 gg_doh + "#" + name,
             ],
@@ -5004,7 +5018,8 @@ async def export_chain_warp_in_warp(cb: CallbackQuery):
             "log": {"level": "warn"},
             "dns": {"servers": [{"tag": "dns-remote", "type": "https", "server": "1.1.1.1", "detour": "proxy"}], "strategy": "ipv4_only"},
             "inbounds": [
-                {"type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30"], "mtu": 1280, "auto_route": True, "strict_route": True},
+                {"type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30"], "mtu": 1160,
+        "persistent-keepalive": 15, "auto_route": True, "strict_route": True},
                 {"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 10808},
             ],
             "endpoints": [ep1, ep2],
@@ -5044,7 +5059,8 @@ async def export_chain_ext_warp(cb: CallbackQuery):
             "log": {"level": "warn"},
             "dns": {"servers": [{"tag": "dns-remote", "type": "https", "server": "1.1.1.1", "detour": "proxy"}], "strategy": "ipv4_only"},
             "inbounds": [
-                {"type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30"], "mtu": 1280, "auto_route": True, "strict_route": True},
+                {"type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30"], "mtu": 1160,
+        "persistent-keepalive": 15, "auto_route": True, "strict_route": True},
                 {"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 10808},
             ],
             "endpoints": [ep_warp],
@@ -5497,7 +5513,7 @@ async def export_clash_yaml(cb: CallbackQuery):
     doc = BufferedInputFile(raw, filename=f"{fname}.yaml")
     sent = await cb.message.answer_document(
         doc, parse_mode=None,
-        caption=f"📄 {cfg['name']} — Clash / Mihomo YAML (с обходом RU)\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек."
+        caption=f"📄 {cfg['name']} — Clash / Mihomo YAML (AdGuard DNS)\n💡 Для мобильного LTE при жёстком DPI лучше использовать Xray JSON (v2rayNG).\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек."
     )
     schedule_message_cleanup(sent)
 
@@ -5528,7 +5544,8 @@ async def export_singbox_json(cb: CallbackQuery):
             "strategy": "ipv4_only",
         }
         sb_config["inbounds"] = [
-            {"type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30"], "mtu": 1280, "auto_route": True, "strict_route": True},
+            {"type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30"], "mtu": 1160,
+        "persistent-keepalive": 15, "auto_route": True, "strict_route": True},
             {"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 10808},
         ]
         sb_config["route"] = {
