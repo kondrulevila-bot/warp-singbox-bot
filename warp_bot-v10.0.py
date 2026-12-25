@@ -1585,8 +1585,8 @@ def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
     ya_ip1 = ".".join(["77", "88", "8", "8"])
 
     slash = "/"
-    ad_doh = "https://adguard-dns.com"
-    gg_doh = "https://dns.google"
+    ad_doh = "https://https://adguard-dns.com/dns-query"
+    gg_doh = "https://dns.google/dns-query"
 
     proxy = {
         "name": name,
@@ -1603,11 +1603,18 @@ def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
     }
     if peer.get("PresharedKey"):
         proxy["pre-shared-key"] = peer["PresharedKey"]
-    res_raw = iface.get("Reserved", peer.get("Reserved", ""))
+    res_raw = iface.get("Reserved", peer.get("Reserved", iface.get("ClientId", "")))
     if res_raw:
         nums = [int(x.strip()) for x in res_raw.strip("[]").split(",") if x.strip().isdigit()]
         if len(nums) == 3:
             proxy["reserved"] = nums
+        else:
+            try:
+                raw_b = base64.b64decode(res_raw.strip())
+                if len(raw_b) >= 3:
+                    proxy["reserved"] = list(raw_b[:3])
+            except Exception:
+                pass
 
     awg_opts = {}
     for k_conf, k_yaml in (("Jc", "jc"), ("Jmin", "jmin"), ("Jmax", "jmax"), ("S1", "s1"), ("S2", "s2"), ("H1", "h1"), ("H2", "h2"), ("H3", "h3"), ("H4", "h4")):
