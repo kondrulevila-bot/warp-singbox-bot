@@ -5521,7 +5521,7 @@ async def export_clash_yaml(cb: CallbackQuery):
     doc = BufferedInputFile(raw, filename=f"{fname}.yaml")
     sent = await cb.message.answer_document(
         doc, parse_mode=None,
-        caption=f"📄 {cfg['name']} — Clash / Mihomo YAML (AdGuard DNS)\n💡 Для мобильного LTE при жёстком DPI лучше использовать Xray JSON (v2rayNG).\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек."
+        caption=f"📄 {cfg['name']} — Clash / Mihomo YAML (AdGuard DNS)\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек."
     )
     schedule_message_cleanup(sent)
 
