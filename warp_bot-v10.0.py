@@ -1627,6 +1627,7 @@ def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
         awg_opts.setdefault("h2", 2)
         awg_opts.setdefault("h3", 3)
         awg_opts.setdefault("h4", 4)
+        awg_opts.setdefault("i1", "<b 0xca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4>")
         proxy["amnezia-wg-option"] = awg_opts
 
     clash_cfg = {
