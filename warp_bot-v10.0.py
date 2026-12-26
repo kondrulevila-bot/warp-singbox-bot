@@ -1548,6 +1548,36 @@ def cleanup_old_backups(keep: int = 2) -> int:
     return removed
 
 
+
+def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
+    iface, peer = {}, {}
+    cur = None
+    for line in conf_text.splitlines():
+        line = line.strip()
+        if not line or line.startswith(("#", ";")): continue
+        if line == "[Interface]": cur = iface; continue
+        if line == "[Peer]": cur = peer; continue
+        if cur is not None and "=" in line:
+            k, _, v = line.partition("=")
+            cur[k.strip()] = v.strip()
+    ep = peer.get("Endpoint", "")
+    host = ep.rpartition(":")[0].strip("[]") if ":" in ep else "162.159.192.1"
+    port = ep.rpartition(":")[2] if ":" in ep else "2408"
+    proto = "awg" if any(k in iface for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1")) else "wireguard"
+    last_cfg = {"config": conf_text, "hostName": host, "port": int(port) if port.isdigit() else 2408, "mtu": str(iface.get("MTU", 1160))}
+    for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1", "H2", "H3", "H4"):
+        if k in iface: last_cfg[k] = str(iface[k])
+    payload = {
+        "containers": [{"container": f"amnezia-{proto}", proto: {"last_config": json.dumps(last_cfg, ensure_ascii=False), "port": str(port), "transport_proto": "udp"}}],
+        "defaultContainer": f"amnezia-{proto}", "description": name,
+        "dns1": ".".join(["94", "140", "14", "14"]), "dns2": ".".join(["8", "8", "8", "8"]), "hostName": host,
+    }
+    raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    comp = zlib.compress(raw, level=9)
+    b64 = base64.urlsafe_b64encode(len(raw).to_bytes(4, "big") + comp).decode("ascii").rstrip("=")
+    return f"vpn://{b64}"
+
+
 def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
     iface, peer = {}, {}
     cur = None
@@ -1585,7 +1615,7 @@ def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
     ya_ip1 = ".".join(["77", "88", "8", "8"])
 
     slash = "/"
-    ad_doh = "https://https://adguard-dns.com/dns-query"
+    ad_doh = "https://adguard-dns.com/dns-query"
     gg_doh = "https://dns.google/dns-query"
 
     proxy = {
@@ -4461,6 +4491,9 @@ async def show_config_card(message: Message, idx: int, ping_status: str = ""):
      InlineKeyboardButton(text="📄 Xray JSON (v2rayNG)", callback_data=f"xray_{idx}")],
     [InlineKeyboardButton(text="📄 YAML (Prizrak-Box)", callback_data=f"yaml_{idx}"),
      InlineKeyboardButton(text="📱 QR YAML", callback_data=f"qryaml_{idx}")],
+    [InlineKeyboardButton(text="🔗 wireguard://", callback_data=f"wguri_{idx}"),
+     InlineKeyboardButton(text="🔐 Amnezia vpn://", callback_data=f"amzuri_{idx}")],
+    [InlineKeyboardButton(text="🍎 Hiddify / iOS JSON", callback_data=f"hiddify_{idx}")],
     [InlineKeyboardButton(text="📱 QR sing-box", callback_data=f"qrjson_{idx}"),
      InlineKeyboardButton(text="📱 QR Xray", callback_data=f"qrxray_{idx}")],
     [InlineKeyboardButton(text="⛓ WARP-in-WARP JSON", callback_data=f"chain_wiw_{idx}"),
