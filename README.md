@@ -1,10 +1,10 @@
 # Warp-Бот — личный помощник для стабильного YouTube и Telegram
 
-[![Release](https://shields.io)](https://github.com)
-![Platform](https://shields.io)
-![Protocols](https://shields.io)
-[![License: MIT](https://shields.io)](https://opensource.org)
-[![Stars](https://shields.io)](https://github.com/kondrulevila-bot/warp-singbox-bot)
+[![Release](https://img.shields.io/github/v/release/kondrulevila-bot/warp-singbox-bot?color=blue&label=Release)](https://github.com/kondrulevila-bot/warp-singbox-bot/releases)
+![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Termux%20%7C%20Linux-green)
+![Protocols](https://img.shields.io/badge/Protocols-AmneziaWG%201.5%20%7C%20WARP%20%7C%20Xray%20%7C%20sing--box-orange)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org)
+[![Stars](https://img.shields.io/github/stars/kondrulevila-bot/warp-singbox-bot?style=social)](https://github.com/kondrulevila-bot/warp-singbox-bot)
 
 Бесплатный Telegram-бот, который работает прямо на вашем Android-телефоне (через Termux) или на домашнем Linux-сервере. Он сам создаёт ключи подключения, отбирает самые быстрые серверы и выдаёт готовые профили и подписки для **AmneziaVPN**, **v2rayNG**, **Hiddify / Karing** и **Prizrak-Box / Mihomo**.
 
