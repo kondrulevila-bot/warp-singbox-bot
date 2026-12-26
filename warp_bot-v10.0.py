@@ -1551,6 +1551,58 @@ def cleanup_old_backups(keep: int = 2) -> int:
 
 
 
+
+def conf_to_wg_uri(conf_text: str, name: str = "WARP-Bot") -> str:
+    m_ep = re.search(r"^Endpoint\s*=\s*(\S+)", conf_text, re.MULTILINE)
+    ep = m_ep.group(1) if m_ep else "162.159.192.1:2408"
+    res = _conf_to_wg_uri({"content": conf_text, "name": name, "endpoint": ep})
+    if not res:
+        raise ValueError("Не удалось сформировать ссылку wireguard://")
+    return res
+
+
+def conf_to_hiddify_json(conf_text: str, name: str = "WARP-Bot") -> dict:
+    sb = conf_to_singbox_json(conf_text, use_endpoints=False)
+    wg = sb["outbounds"][0]
+    wg["tag"] = name
+    awg_map = {
+        "Jc": "jc", "Jmin": "jmin", "Jmax": "jmax",
+        "S1": "s1", "S2": "s2",
+        "H1": "h1", "H2": "h2", "H3": "h3", "H4": "h4",
+    }
+    for k_conf, k_json in awg_map.items():
+        m = re.search(rf"^{k_conf}\s*=\s*(\d+)", conf_text, re.MULTILINE)
+        if m:
+            wg[k_json] = int(m.group(1))
+    m_i1 = re.search(r"^I1\s*=\s*(.+)$", conf_text, re.MULTILINE)
+    if m_i1:
+        wg["i1"] = m_i1.group(1).strip()
+    return {
+        "log": {"level": "warn"},
+        "dns": {
+            "servers": [
+                {"tag": "dns-remote", "address": "https://1.1.1", "detour": name},
+                {"tag": "dns-direct", "address": "77.88.8.8", "detour": "direct"},
+            ],
+            "rules": [{"domain_suffix": [".ru", ".su", ".xn--p1ai"], "server": "dns-direct"}],
+            "strategy": "ipv4_only",
+        },
+        "inbounds": [
+            {"type": "tun", "tag": "tun-in", "interface_name": "tun0", "inet4_address": "172.19.0.1/30", "mtu": 1280, "auto_route": True, "strict_route": True},
+            {"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 10808},
+        ],
+        "outbounds": [wg, {"type": "direct", "tag": "direct"}, {"type": "block", "tag": "block"}],
+        "route": {
+            "rules": [
+                {"action": "sniff"},
+                {"ip_is_private": True, "outbound": "direct"},
+                {"domain_suffix": [".ru", ".su", ".xn--p1ai"], "outbound": "direct"},
+            ],
+            "final": name,
+            "auto_detect_interface": True,
+        },
+    }
+
 def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
     iface, peer = {}, {}
     cur = None
@@ -1571,7 +1623,7 @@ def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
     addrs = [a.strip() for a in iface.get("Address", "172.16.0.2/32").split(",") if a.strip()]
     ipv4 = next((a for a in addrs if "." in a), "172.16.0.2/32")
 
-    is_awg = any(k in iface for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1"))
+    is_awg = True  # Принудительная обфускация AWG 1.5 для РФ
     proto = "awg" if is_awg else "wireguard"
 
     dns1 = ".".join(["94", "140", "14", "14"])
