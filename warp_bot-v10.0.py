@@ -1599,6 +1599,8 @@ def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
     # Все поля ключей и AWG без hostName внутри last_config (чтобы не включался Cascade)
     last_cfg = {
         "config": full_conf,
+        "hostName": host,
+        "port": int(port) if port.isdigit() else 2408,
         "client_ip": ipv4.split("/")[0],
         "client_priv_key": priv,
         "server_pub_key": pub,
@@ -1609,15 +1611,23 @@ def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
         for k, d_val in awg_defaults.items():
             last_cfg[k] = str(iface.get(k, d_val))
 
+    awg_block = {
+        "last_config": json.dumps(last_cfg, ensure_ascii=False),
+        "port": str(port),
+        "transport_proto": "udp",
+    }
+    if is_awg:
+        for k, d_val in awg_defaults.items():
+            val = str(iface.get(k, d_val))
+            last_cfg[k] = val
+            awg_block[k] = val
+        awg_block["last_config"] = json.dumps(last_cfg, ensure_ascii=False)
+
     payload = {
         "containers": [
             {
                 "container": f"amnezia-{proto}",
-                proto: {
-                    "last_config": json.dumps(last_cfg, ensure_ascii=False),
-                    "port": str(port),
-                    "transport_proto": "udp",
-                },
+                proto: awg_block,
             }
         ],
         "defaultContainer": f"amnezia-{proto}",
