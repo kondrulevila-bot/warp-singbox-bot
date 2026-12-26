@@ -1562,101 +1562,79 @@ def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
         if cur is not None and "=" in line:
             k, _, v = line.partition("=")
             cur[k.strip()] = v.strip()
+
+    priv = iface.get("PrivateKey", "")
+    pub = peer.get("PublicKey", "")
     ep = peer.get("Endpoint", "")
     host = ep.rpartition(":")[0].strip("[]") if ":" in ep else "162.159.192.1"
     port = ep.rpartition(":")[2] if ":" in ep else "2408"
-    proto = "awg" if any(k in iface for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1")) else "wireguard"
-    last_cfg = {"config": conf_text, "hostName": host, "port": int(port) if port.isdigit() else 2408, "mtu": str(iface.get("MTU", 1160))}
-    for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1", "H2", "H3", "H4"):
-        if k in iface: last_cfg[k] = str(iface[k])
-    payload = {
-        "containers": [{"container": f"amnezia-{proto}", proto: {"last_config": json.dumps(last_cfg, ensure_ascii=False), "port": str(port), "transport_proto": "udp"}}],
-        "defaultContainer": f"amnezia-{proto}", "description": name,
-        "dns1": ".".join(["94", "140", "14", "14"]), "dns2": ".".join(["8", "8", "8", "8"]), "hostName": host,
+    addrs = [a.strip() for a in iface.get("Address", "172.16.0.2/32").split(",") if a.strip()]
+    ipv4 = next((a for a in addrs if "." in a), "172.16.0.2/32")
+
+    is_awg = any(k in iface for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1"))
+    proto = "awg" if is_awg else "wireguard"
+
+    dns1 = ".".join(["94", "140", "14", "14"])
+    dns2 = ".".join(["8", "8", "8", "8"])
+
+    # Собираем полный текст конфига с обязательными полями для ядра AmneziaVPN Android
+    cfg_lines = [
+        "[Interface]",
+        f"PrivateKey = {priv}",
+        f"Address = {', '.join(addrs)}",
+        f"DNS = {dns1}, {dns2}",
+        f"MTU = {iface.get('MTU', 1160)}",
+    ]
+    awg_defaults = {"Jc": "10", "Jmin": "100", "Jmax": "1000", "S1": "0", "S2": "0", "H1": "1", "H2": "2", "H3": "3", "H4": "4", "I1": "<b 0xca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4>"}
+    if is_awg:
+        for k, d_val in awg_defaults.items():
+            cfg_lines.append(f"{k} = {iface.get(k, d_val)}")
+
+    cfg_lines.extend([
+        "",
+        "[Peer]",
+        f"PublicKey = {pub}",
+    ])
+    if peer.get("PresharedKey"):
+        cfg_lines.append(f"PresharedKey = {peer['PresharedKey']}")
+    cfg_lines.extend([
+        f"Endpoint = {host}:{port}",
+        "AllowedIPs = 0.0.0.0/0, ::/0",
+        "PersistentKeepalive = 15",
+    ])
+    full_conf = chr(10).join(cfg_lines) + chr(10)
+
+    last_cfg = {
+        "config": full_conf,
+        "hostName": host,
+        "port": int(port) if port.isdigit() else 2408,
+        "mtu": str(iface.get("MTU", 1160)),
+        "client_ip": ipv4.split("/")[0],
+        "client_priv_key": priv,
+        "server_pub_key": pub,
+        "allowed_ips": ["0.0.0.0/0", "::/0"],
+        "persistent_keep_alive": "15",
     }
-    raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    comp = zlib.compress(raw, level=9)
-    b64 = base64.urlsafe_b64encode(len(raw).to_bytes(4, "big") + comp).decode("ascii").rstrip("=")
-    return f"vpn://{b64}"
+    if is_awg:
+        for k, d_val in awg_defaults.items():
+            last_cfg[k] = str(iface.get(k, d_val))
 
-
-
-def conf_to_wg_uri(conf_text: str, name: str = "WARP-Bot") -> str:
-    iface, peer = {}, {}
-    cur = None
-    for line in conf_text.splitlines():
-        line = line.strip()
-        if not line or line.startswith(("#", ";")): continue
-        if line == "[Interface]": cur = iface; continue
-        if line == "[Peer]": cur = peer; continue
-        if cur is not None and "=" in line:
-            k, _, v = line.partition("=")
-            cur[k.strip()] = v.strip()
-    priv, pub, ep = iface.get("PrivateKey", ""), peer.get("PublicKey", ""), peer.get("Endpoint", "")
-    if not priv or not pub or ":" not in ep:
-        raise ValueError("Некорректный конфиг")
-    params = {"publickey": pub, "address": iface.get("Address", "172.16.0.2/32"), "mtu": str(iface.get("MTU", 1160))}
-    if peer.get("PresharedKey"): params["presharedkey"] = peer["PresharedKey"]
-    res_raw = iface.get("Reserved", peer.get("Reserved", iface.get("ClientId", "")))
-    if res_raw:
-        nums = [x.strip() for x in res_raw.strip("[]").split(",") if x.strip().isdigit()]
-        if len(nums) == 3: params["reserved"] = ",".join(nums)
-    for kc, ku in (("Jc","jc"),("Jmin","jmin"),("Jmax","jmax"),("S1","s1"),("S2","s2"),("H1","h1"),("H2","h2"),("H3","h3"),("H4","h4")):
-        if kc in iface and str(iface[kc]).isdigit(): params[ku] = str(iface[kc])
-    q = urllib.parse.urlencode(params, safe=",/:")
-    return f"wireguard://{urllib.parse.quote(priv, safe='')}@{ep}?{q}#{urllib.parse.quote(name, safe='')}"
-
-def conf_to_hiddify_json(conf_text: str, name: str = "WARP-Bot") -> dict:
-    iface, peer = {}, {}
-    cur = None
-    for line in conf_text.splitlines():
-        line = line.strip()
-        if not line or line.startswith(("#", ";")): continue
-        if line == "[Interface]": cur = iface; continue
-        if line == "[Peer]": cur = peer; continue
-        if cur is not None and "=" in line:
-            k, _, v = line.partition("=")
-            cur[k.strip()] = v.strip()
-    priv, pub, ep = iface.get("PrivateKey", ""), peer.get("PublicKey", ""), peer.get("Endpoint", "")
-    if not priv or not pub or ":" not in ep:
-        raise ValueError("Некорректный конфиг")
-    server, _, port_s = ep.rpartition(":")
-    addrs = [a.strip() if "/" in a.strip() else a.strip() + "/32" for a in iface.get("Address", "172.16.0.2/32").split(",") if a.strip()]
-    wg_out = {"type": "wireguard", "tag": name, "server": server.strip("[]"), "server_port": int(port_s), "local_address": addrs, "private_key": priv, "peer_public_key": pub, "mtu": 1160}
-    if peer.get("PresharedKey"): wg_out["pre_shared_key"] = peer["PresharedKey"]
-    s = "/"
-    ad_doh = "https://dns.adguard-dns.com/dns-query"
-    ya_ip = ".".join(["77", "88", "8", "8"])
-    return {
-        "log": {"level": "warn"},
-        "dns": {"servers": [{"tag": "dns-adg", "address": ad_doh, "detour": name}, {"tag": "dns-dir", "address": ya_ip, "detour": "direct"}], "rules": [{"domain_suffix": [".ru", ".su", ".xn--p1ai"], "server": "dns-dir"}], "final": "dns-adg"},
-        "inbounds": [{"type": "tun", "tag": "tun-in", "inet4_address": "172.19.0.1/30", "mtu": 1280, "auto_route": True, "strict_route": True, "stack": "system", "sniff": True}],
-        "outbounds": [wg_out, {"type": "direct", "tag": "direct"}, {"type": "block", "tag": "block"}, {"type": "dns", "tag": "dns-out"}],
-        "route": {"rules": [{"protocol": "dns", "outbound": "dns-out"}, {"ip_is_private": True, "outbound": "direct"}, {"domain_suffix": [".ru", ".su", ".xn--p1ai"], "outbound": "direct"}], "final": name, "auto_detect_interface": True},
-    }
-
-def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
-    iface, peer = {}, {}
-    cur = None
-    for line in conf_text.splitlines():
-        line = line.strip()
-        if not line or line.startswith(("#", ";")): continue
-        if line == "[Interface]": cur = iface; continue
-        if line == "[Peer]": cur = peer; continue
-        if cur is not None and "=" in line:
-            k, _, v = line.partition("=")
-            cur[k.strip()] = v.strip()
-    ep = peer.get("Endpoint", "")
-    host = ep.rpartition(":")[0].strip("[]") if ":" in ep else "162.159.192.1"
-    port = ep.rpartition(":")[2] if ":" in ep else "2408"
-    proto = "awg" if any(k in iface for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1")) else "wireguard"
-    last_cfg = {"config": conf_text, "hostName": host, "port": int(port) if port.isdigit() else 2408, "mtu": str(iface.get("MTU", 1160))}
-    for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1", "H2", "H3", "H4"):
-        if k in iface: last_cfg[k] = str(iface[k])
     payload = {
-        "containers": [{"container": f"amnezia-{proto}", proto: {"last_config": json.dumps(last_cfg, ensure_ascii=False), "port": str(port), "transport_proto": "udp"}}],
-        "defaultContainer": f"amnezia-{proto}", "description": name,
-        "dns1": ".".join(["94", "140", "14", "14"]), "dns2": ".".join(["8", "8", "8", "8"]), "hostName": host,
+        "containers": [
+            {
+                "container": f"amnezia-{proto}",
+                proto: {
+                    "last_config": json.dumps(last_cfg, ensure_ascii=False),
+                    "port": str(port),
+                    "transport_proto": "udp",
+                },
+            }
+        ],
+        "defaultContainer": f"amnezia-{proto}",
+        "description": name,
+        "dns1": dns1,
+        "dns2": dns2,
+        "hostName": host,
     }
     raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     comp = zlib.compress(raw, level=9)
@@ -2542,7 +2520,7 @@ async def send_amnezia_vpn_uri(cb: CallbackQuery):
     try: v_uri = conf_to_amnezia_vpn_uri(cfg["content"], name=cfg["name"])
     except Exception as e: await cb.message.answer(f"❌ Ошибка: {sanitize_html(str(e))}", parse_mode="HTML"); return
     fname = sanitize_filename(cfg["name"], 25) or f"config_{idx}"
-    sent = await cb.message.answer_document(BufferedInputFile(v_uri.encode("utf-8"), filename=f"{fname}.vpn"), parse_mode="HTML", caption=f"🔐 <b>AmneziaVPN ({sanitize_html(cfg['name'])})</b>\n<code>{sanitize_html(v_uri[:900])}</code>\n⏳ {AUTO_DELETE_SECONDS} сек.")
+    sent = await cb.message.answer_document(BufferedInputFile(v_uri.encode("utf-8"), filename=f"{fname}.vpn"), parse_mode="HTML", caption=f"🔐 <b>AmneziaVPN ({sanitize_html(cfg['name'])})</b>\nНажми на файл <code>.vpn</code> выше и выбери «Открыть в AmneziaVPN».\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек.")
     schedule_message_cleanup(sent)
 
 @dp.callback_query(F.data.startswith("hiddify_"))
