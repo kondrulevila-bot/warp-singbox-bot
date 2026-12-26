@@ -1569,6 +1569,7 @@ def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
     host = ep.rpartition(":")[0].strip("[]") if ":" in ep else "162.159.192.1"
     port = ep.rpartition(":")[2] if ":" in ep else "2408"
     addrs = [a.strip() for a in iface.get("Address", "172.16.0.2/32").split(",") if a.strip()]
+    ipv4 = next((a for a in addrs if "." in a), "172.16.0.2/32")
 
     is_awg = any(k in iface for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1"))
     proto = "awg" if is_awg else "wireguard"
@@ -1584,27 +1585,29 @@ def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
         f"DNS = {dns1}, {dns2}",
         "MTU = 1160",
     ]
+    awg_defaults = {"Jc": "10", "Jmin": "100", "Jmax": "1000", "S1": "0", "S2": "0", "H1": "1", "H2": "2", "H3": "3", "H4": "4", "I1": f"<b 0x{quic_hex}>"}
     if is_awg:
-        awg_defaults = {"Jc": "10", "Jmin": "100", "Jmax": "1000", "S1": "0", "S2": "0", "H1": "1", "H2": "2", "H3": "3", "H4": "4", "I1": f"<b 0x{quic_hex}>"}
         for k, d_val in awg_defaults.items():
             cfg_lines.append(f"{k} = {iface.get(k, d_val)}")
 
-    cfg_lines.extend([
-        "",
-        "[Peer]",
-        f"PublicKey = {pub}",
-    ])
+    cfg_lines.extend(["", "[Peer]", f"PublicKey = {pub}"])
     if peer.get("PresharedKey"):
         cfg_lines.append(f"PresharedKey = {peer['PresharedKey']}")
-    cfg_lines.extend([
-        f"Endpoint = {host}:{port}",
-        "AllowedIPs = 0.0.0.0/0, ::/0",
-        "PersistentKeepalive = 15",
-    ])
+    cfg_lines.extend([f"Endpoint = {host}:{port}", "AllowedIPs = 0.0.0.0/0, ::/0", "PersistentKeepalive = 15"])
     full_conf = chr(10).join(cfg_lines) + chr(10)
 
-    # Передаём только config внутри last_config, чтобы не включался режим Cascade connection
-    last_cfg = {"config": full_conf}
+    # Все поля ключей и AWG без hostName внутри last_config (чтобы не включался Cascade)
+    last_cfg = {
+        "config": full_conf,
+        "client_ip": ipv4.split("/")[0],
+        "client_priv_key": priv,
+        "server_pub_key": pub,
+        "mtu": "1160",
+        "persistent_keep_alive": "15",
+    }
+    if is_awg:
+        for k, d_val in awg_defaults.items():
+            last_cfg[k] = str(iface.get(k, d_val))
 
     payload = {
         "containers": [
