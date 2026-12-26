@@ -1625,7 +1625,7 @@ def conf_to_hiddify_json(conf_text: str, name: str = "WARP-Bot") -> dict:
     wg_out = {"type": "wireguard", "tag": name, "server": server.strip("[]"), "server_port": int(port_s), "local_address": addrs, "private_key": priv, "peer_public_key": pub, "mtu": 1160}
     if peer.get("PresharedKey"): wg_out["pre_shared_key"] = peer["PresharedKey"]
     s = "/"
-    ad_doh = "https://https://adguard-dns.com/dns-query"
+    ad_doh = "https://dns.adguard-dns.com/dns-query"
     ya_ip = ".".join(["77", "88", "8", "8"])
     return {
         "log": {"level": "warn"},
@@ -1701,7 +1701,7 @@ def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
     ya_ip1 = ".".join(["77", "88", "8", "8"])
 
     slash = "/"
-    ad_doh = "https://adguard-dns.com/dns-query"
+    ad_doh = "https://dns.adguard-dns.com/dns-query"
     gg_doh = "https://dns.google/dns-query"
 
     proxy = {
