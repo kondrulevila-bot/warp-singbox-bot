@@ -1569,24 +1569,23 @@ def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
     host = ep.rpartition(":")[0].strip("[]") if ":" in ep else "162.159.192.1"
     port = ep.rpartition(":")[2] if ":" in ep else "2408"
     addrs = [a.strip() for a in iface.get("Address", "172.16.0.2/32").split(",") if a.strip()]
-    ipv4 = next((a for a in addrs if "." in a), "172.16.0.2/32")
 
     is_awg = any(k in iface for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1"))
     proto = "awg" if is_awg else "wireguard"
 
     dns1 = ".".join(["94", "140", "14", "14"])
     dns2 = ".".join(["8", "8", "8", "8"])
+    quic_hex = "ca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4"
 
-    # Собираем полный текст конфига с обязательными полями для ядра AmneziaVPN Android
     cfg_lines = [
         "[Interface]",
         f"PrivateKey = {priv}",
         f"Address = {', '.join(addrs)}",
         f"DNS = {dns1}, {dns2}",
-        f"MTU = {iface.get('MTU', 1160)}",
+        "MTU = 1160",
     ]
-    awg_defaults = {"Jc": "10", "Jmin": "100", "Jmax": "1000", "S1": "0", "S2": "0", "H1": "1", "H2": "2", "H3": "3", "H4": "4", "I1": "<b 0xca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4>"}
     if is_awg:
+        awg_defaults = {"Jc": "10", "Jmin": "100", "Jmax": "1000", "S1": "0", "S2": "0", "H1": "1", "H2": "2", "H3": "3", "H4": "4", "I1": f"<b 0x{quic_hex}>"}
         for k, d_val in awg_defaults.items():
             cfg_lines.append(f"{k} = {iface.get(k, d_val)}")
 
@@ -1604,20 +1603,8 @@ def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
     ])
     full_conf = chr(10).join(cfg_lines) + chr(10)
 
-    last_cfg = {
-        "config": full_conf,
-        "hostName": host,
-        "port": int(port) if port.isdigit() else 2408,
-        "mtu": str(iface.get("MTU", 1160)),
-        "client_ip": ipv4.split("/")[0],
-        "client_priv_key": priv,
-        "server_pub_key": pub,
-        "allowed_ips": ["0.0.0.0/0", "::/0"],
-        "persistent_keep_alive": "15",
-    }
-    if is_awg:
-        for k, d_val in awg_defaults.items():
-            last_cfg[k] = str(iface.get(k, d_val))
+    # Передаём только config внутри last_config, чтобы не включался режим Cascade connection
+    last_cfg = {"config": full_conf}
 
     payload = {
         "containers": [
