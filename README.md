@@ -59,6 +59,6 @@ curl -sL https://raw.githubusercontent.com/kondrulevila-bot/warp-singbox-bot/mai
 Проект распространяется по свободной лицензии MIT «как есть» для личного администрирования и диагностики сети.
 
 ### Что нового (v10.1):
-* **Универсальный экспорт в Clash / Mihomo YAML (`.yaml` файл, QR-код и `/sub?format=yaml`):** полная совместимость с **FlClashX (v0.5.12+ / Mihomo v1.19.35+)**, **FlClashM**, **Mihomo** и **NekoBox**.
+* **Универсальный экспорт в Clash / Mihomo YAML (`.yaml` файл, QR-код и `/sub?format=yaml`):** полная совместимость с **Prizrak-Box (2.0+)** (рекомендуемый лёгкий клиент), **FlClashX (v0.5.12+)**, **FlClashM**, **Mihomo** и **NekoBox**.
 * **Обход мобильного DPI (AmneziaWG 2.0 `i1`):** в YAML-профиль встроен маскировочный QUIC-пакет (`i1`), `MTU 1160` и `persistent-keepalive: 15` — стабильная работа как на домашнем Wi-Fi, так и на мобильном интернете (4G/LTE).
 * **Блокировка рекламы на уровне DNS:** встроенная фильтрация рекламы и трекеров через **AdGuard DNS (DoH)** с резервом **Google DNS**.
