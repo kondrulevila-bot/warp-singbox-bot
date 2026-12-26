@@ -31,6 +31,8 @@ import time
 import urllib.request
 import uuid
 import zipfile
+import zlib
+import urllib.parse
 try:
     import yaml
 except ImportError:
@@ -1578,6 +1580,90 @@ def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
     return f"vpn://{b64}"
 
 
+
+def conf_to_wg_uri(conf_text: str, name: str = "WARP-Bot") -> str:
+    iface, peer = {}, {}
+    cur = None
+    for line in conf_text.splitlines():
+        line = line.strip()
+        if not line or line.startswith(("#", ";")): continue
+        if line == "[Interface]": cur = iface; continue
+        if line == "[Peer]": cur = peer; continue
+        if cur is not None and "=" in line:
+            k, _, v = line.partition("=")
+            cur[k.strip()] = v.strip()
+    priv, pub, ep = iface.get("PrivateKey", ""), peer.get("PublicKey", ""), peer.get("Endpoint", "")
+    if not priv or not pub or ":" not in ep:
+        raise ValueError("Некорректный конфиг")
+    params = {"publickey": pub, "address": iface.get("Address", "172.16.0.2/32"), "mtu": str(iface.get("MTU", 1160))}
+    if peer.get("PresharedKey"): params["presharedkey"] = peer["PresharedKey"]
+    res_raw = iface.get("Reserved", peer.get("Reserved", iface.get("ClientId", "")))
+    if res_raw:
+        nums = [x.strip() for x in res_raw.strip("[]").split(",") if x.strip().isdigit()]
+        if len(nums) == 3: params["reserved"] = ",".join(nums)
+    for kc, ku in (("Jc","jc"),("Jmin","jmin"),("Jmax","jmax"),("S1","s1"),("S2","s2"),("H1","h1"),("H2","h2"),("H3","h3"),("H4","h4")):
+        if kc in iface and str(iface[kc]).isdigit(): params[ku] = str(iface[kc])
+    q = urllib.parse.urlencode(params, safe=",/:")
+    return f"wireguard://{urllib.parse.quote(priv, safe='')}@{ep}?{q}#{urllib.parse.quote(name, safe='')}"
+
+def conf_to_hiddify_json(conf_text: str, name: str = "WARP-Bot") -> dict:
+    iface, peer = {}, {}
+    cur = None
+    for line in conf_text.splitlines():
+        line = line.strip()
+        if not line or line.startswith(("#", ";")): continue
+        if line == "[Interface]": cur = iface; continue
+        if line == "[Peer]": cur = peer; continue
+        if cur is not None and "=" in line:
+            k, _, v = line.partition("=")
+            cur[k.strip()] = v.strip()
+    priv, pub, ep = iface.get("PrivateKey", ""), peer.get("PublicKey", ""), peer.get("Endpoint", "")
+    if not priv or not pub or ":" not in ep:
+        raise ValueError("Некорректный конфиг")
+    server, _, port_s = ep.rpartition(":")
+    addrs = [a.strip() if "/" in a.strip() else a.strip() + "/32" for a in iface.get("Address", "172.16.0.2/32").split(",") if a.strip()]
+    wg_out = {"type": "wireguard", "tag": name, "server": server.strip("[]"), "server_port": int(port_s), "local_address": addrs, "private_key": priv, "peer_public_key": pub, "mtu": 1160}
+    if peer.get("PresharedKey"): wg_out["pre_shared_key"] = peer["PresharedKey"]
+    s = "/"
+    ad_doh = "https://https://adguard-dns.com/dns-query"
+    ya_ip = ".".join(["77", "88", "8", "8"])
+    return {
+        "log": {"level": "warn"},
+        "dns": {"servers": [{"tag": "dns-adg", "address": ad_doh, "detour": name}, {"tag": "dns-dir", "address": ya_ip, "detour": "direct"}], "rules": [{"domain_suffix": [".ru", ".su", ".xn--p1ai"], "server": "dns-dir"}], "final": "dns-adg"},
+        "inbounds": [{"type": "tun", "tag": "tun-in", "inet4_address": "172.19.0.1/30", "mtu": 1280, "auto_route": True, "strict_route": True, "stack": "system", "sniff": True}],
+        "outbounds": [wg_out, {"type": "direct", "tag": "direct"}, {"type": "block", "tag": "block"}, {"type": "dns", "tag": "dns-out"}],
+        "route": {"rules": [{"protocol": "dns", "outbound": "dns-out"}, {"ip_is_private": True, "outbound": "direct"}, {"domain_suffix": [".ru", ".su", ".xn--p1ai"], "outbound": "direct"}], "final": name, "auto_detect_interface": True},
+    }
+
+def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
+    iface, peer = {}, {}
+    cur = None
+    for line in conf_text.splitlines():
+        line = line.strip()
+        if not line or line.startswith(("#", ";")): continue
+        if line == "[Interface]": cur = iface; continue
+        if line == "[Peer]": cur = peer; continue
+        if cur is not None and "=" in line:
+            k, _, v = line.partition("=")
+            cur[k.strip()] = v.strip()
+    ep = peer.get("Endpoint", "")
+    host = ep.rpartition(":")[0].strip("[]") if ":" in ep else "162.159.192.1"
+    port = ep.rpartition(":")[2] if ":" in ep else "2408"
+    proto = "awg" if any(k in iface for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1")) else "wireguard"
+    last_cfg = {"config": conf_text, "hostName": host, "port": int(port) if port.isdigit() else 2408, "mtu": str(iface.get("MTU", 1160))}
+    for k in ("Jc", "Jmin", "Jmax", "S1", "S2", "H1", "H2", "H3", "H4"):
+        if k in iface: last_cfg[k] = str(iface[k])
+    payload = {
+        "containers": [{"container": f"amnezia-{proto}", proto: {"last_config": json.dumps(last_cfg, ensure_ascii=False), "port": str(port), "transport_proto": "udp"}}],
+        "defaultContainer": f"amnezia-{proto}", "description": name,
+        "dns1": ".".join(["94", "140", "14", "14"]), "dns2": ".".join(["8", "8", "8", "8"]), "hostName": host,
+    }
+    raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    comp = zlib.compress(raw, level=9)
+    b64 = base64.urlsafe_b64encode(len(raw).to_bytes(4, "big") + comp).decode("ascii").rstrip("=")
+    return f"vpn://{b64}"
+
+
 def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
     iface, peer = {}, {}
     cur = None
@@ -2430,6 +2516,51 @@ async def _render_monitor_card(message: Message):
         message, _monitor_text(), parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=_monitor_buttons()),
     )
+@dp.callback_query(F.data.startswith("wguri_"))
+async def send_wg_uri(cb: CallbackQuery):
+    try: idx = int(cb.data.split("_", 1)[1])
+    except ValueError: return
+    db = await load_db()
+    _, cfg = resolve_cfg(db, idx)
+    if cfg is None: await safe_answer(cb, "❌ Не найден", show_alert=True); return
+    await safe_answer(cb)
+    if is_uri_content(cfg["content"]): await cb.message.answer("ℹ️ Только для WARP/AWG", parse_mode=None); return
+    try: uri = conf_to_wg_uri(cfg["content"], name=cfg["name"])
+    except Exception as e: await cb.message.answer(f"❌ Ошибка: {sanitize_html(str(e))}", parse_mode="HTML"); return
+    sent = await cb.message.answer(f"🔗 <b>wireguard:// ({sanitize_html(cfg['name'])})</b>\n<code>{sanitize_html(uri)}</code>\n⏳ {AUTO_DELETE_SECONDS} сек.", parse_mode="HTML")
+    schedule_message_cleanup(sent)
+
+@dp.callback_query(F.data.startswith("amzuri_"))
+async def send_amnezia_vpn_uri(cb: CallbackQuery):
+    try: idx = int(cb.data.split("_", 1)[1])
+    except ValueError: return
+    db = await load_db()
+    _, cfg = resolve_cfg(db, idx)
+    if cfg is None: await safe_answer(cb, "❌ Не найден", show_alert=True); return
+    await safe_answer(cb)
+    if is_uri_content(cfg["content"]): await cb.message.answer("ℹ️ Только для WARP/AWG", parse_mode=None); return
+    try: v_uri = conf_to_amnezia_vpn_uri(cfg["content"], name=cfg["name"])
+    except Exception as e: await cb.message.answer(f"❌ Ошибка: {sanitize_html(str(e))}", parse_mode="HTML"); return
+    fname = sanitize_filename(cfg["name"], 25) or f"config_{idx}"
+    sent = await cb.message.answer_document(BufferedInputFile(v_uri.encode("utf-8"), filename=f"{fname}.vpn"), parse_mode="HTML", caption=f"🔐 <b>AmneziaVPN ({sanitize_html(cfg['name'])})</b>\n<code>{sanitize_html(v_uri[:900])}</code>\n⏳ {AUTO_DELETE_SECONDS} сек.")
+    schedule_message_cleanup(sent)
+
+@dp.callback_query(F.data.startswith("hiddify_"))
+async def export_hiddify_json(cb: CallbackQuery):
+    try: idx = int(cb.data.split("_", 1)[1])
+    except ValueError: return
+    db = await load_db()
+    _, cfg = resolve_cfg(db, idx)
+    if cfg is None: await safe_answer(cb, "❌ Не найден", show_alert=True); return
+    await safe_answer(cb)
+    if is_uri_content(cfg["content"]): await cb.message.answer("ℹ️ Только для WARP/AWG", parse_mode=None); return
+    try: raw = json.dumps(conf_to_hiddify_json(cfg["content"], name=cfg["name"]), indent=2, ensure_ascii=False).encode("utf-8")
+    except Exception as e: await cb.message.answer(f"❌ Ошибка: {sanitize_html(str(e))}", parse_mode="HTML"); return
+    fname = sanitize_filename(cfg["name"], 25) or f"config_{idx}"
+    sent = await cb.message.answer_document(BufferedInputFile(raw, filename=f"{fname}_hiddify.json"), parse_mode=None, caption=f"🍎 {cfg['name']} — Hiddify / Karing / iOS JSON\n⏳ {AUTO_DELETE_SECONDS} сек.")
+    schedule_message_cleanup(sent)
+
+
 @dp.callback_query(F.data.startswith("mon_open_"))
 async def mon_open(cb: CallbackQuery):
     await safe_answer(cb)
