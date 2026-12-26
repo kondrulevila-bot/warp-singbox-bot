@@ -4459,7 +4459,7 @@ async def show_config_card(message: Message, idx: int, ping_status: str = ""):
      InlineKeyboardButton(text="💾 .conf в Download", callback_data=f"dlphone_{idx}")],
      [InlineKeyboardButton(text="📄 sing-box JSON", callback_data=f"json_{idx}"),
      InlineKeyboardButton(text="📄 Xray JSON (v2rayNG)", callback_data=f"xray_{idx}")],
-    [InlineKeyboardButton(text="📄 Clash YAML", callback_data=f"yaml_{idx}"),
+    [InlineKeyboardButton(text="📄 YAML (Prizrak-Box)", callback_data=f"yaml_{idx}"),
      InlineKeyboardButton(text="📱 QR YAML", callback_data=f"qryaml_{idx}")],
     [InlineKeyboardButton(text="📱 QR sing-box", callback_data=f"qrjson_{idx}"),
      InlineKeyboardButton(text="📱 QR Xray", callback_data=f"qrxray_{idx}")],
@@ -5521,7 +5521,7 @@ async def export_clash_yaml(cb: CallbackQuery):
     doc = BufferedInputFile(raw, filename=f"{fname}.yaml")
     sent = await cb.message.answer_document(
         doc, parse_mode=None,
-        caption=f"📄 {cfg['name']} — Clash / Mihomo YAML (AdGuard DNS)\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек."
+        caption=f"📄 {cfg['name']} — Clash / Prizrak-Box YAML (AdGuard DNS)\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек."
     )
     schedule_message_cleanup(sent)
 
