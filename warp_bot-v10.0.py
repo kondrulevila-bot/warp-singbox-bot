@@ -4647,8 +4647,8 @@ async def show_config_card(message: Message, idx: int, ping_status: str = ""):
      InlineKeyboardButton(text="📄 Xray JSON (v2rayNG)", callback_data=f"xray_{idx}")],
     [InlineKeyboardButton(text="📄 YAML (Prizrak-Box)", callback_data=f"yaml_{idx}"),
      InlineKeyboardButton(text="📱 QR YAML", callback_data=f"qryaml_{idx}")],
-    [InlineKeyboardButton(text="🔗 wireguard://", callback_data=f"wguri_{idx}"),
      InlineKeyboardButton(text="🔐 Amnezia vpn://", callback_data=f"amzuri_{idx}")],
+     [InlineKeyboardButton(text="📱 QR Amnezia", callback_data=f"qramz_{idx}")],
     [InlineKeyboardButton(text="📱 QR sing-box", callback_data=f"qrjson_{idx}"),
      InlineKeyboardButton(text="📱 QR Xray", callback_data=f"qrxray_{idx}")],
     [InlineKeyboardButton(text="⛓ WARP-in-WARP JSON", callback_data=f"chain_wiw_{idx}"),
@@ -5641,6 +5641,43 @@ async def export_xray_json(cb: CallbackQuery):
 
 
 
+
+@dp.callback_query(F.data.startswith("qramz_"))
+async def send_qr_amnezia(cb: CallbackQuery):
+    try:
+        idx = int(cb.data.split("_", 1)[1])
+    except ValueError:
+        return
+    db = await load_db()
+    _, cfg = resolve_cfg(db, idx)
+    if cfg is None:
+        await safe_answer(cb, "❌ Конфиг не найден", show_alert=True)
+        return
+    await safe_answer(cb)
+    if not HAS_QR:
+        await cb.message.answer("❌ Модуль qrcode не установлен")
+        return
+    try:
+        v_uri = conf_to_amnezia_vpn_uri(cfg["content"], name=cfg["name"])
+        qr = qrcode.QRCode(
+            version=None,
+            error_correction=qrcode.constants.ERROR_CORRECT_L,
+            box_size=8,
+            border=3,
+        )
+        qr.add_data(v_uri)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="black", back_color="white")
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        sent = await cb.message.answer_photo(
+            BufferedInputFile(buf.getvalue(), filename="amnezia_qr.png"),
+            caption=f"📱 <b>{sanitize_html(cfg['name'])}</b> — QR-код для AmneziaVPN (отсканируйте в приложении)\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек.",
+            parse_mode="HTML",
+        )
+        schedule_message_cleanup(sent)
+    except Exception as e:
+        await cb.message.answer(f"❌ Ошибка генерации QR: {sanitize_html(str(e))}", parse_mode="HTML")
 
 @dp.callback_query(F.data.startswith("qryaml_"))
 async def send_qr_clash_yaml(cb: CallbackQuery):
