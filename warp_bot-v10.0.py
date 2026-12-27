@@ -113,7 +113,7 @@ LANG = "ru"
 TEXTS = {
     "ru": {
         "menu": "Главное меню:",
-        "start": "👋 <b>Warp-Бот 10.0 (SQLite & sing-box)</b>\n"
+        "start": "👋 <b>Warp-Бот 10.3 (SQLite & sing-box)</b>\n"
                  "• Конфиги и статистика в SQLite\n"
                  "• Автопинг и автообновление\n"
                  "• Умный сканер Cloudflare\n"
@@ -147,7 +147,7 @@ TEXTS = {
     },
     "en": {
         "menu": "Main menu:",
-        "start": "👋 <b>Warp-Bot 10.0 (SQLite & sing-box)</b>\n"
+        "start": "👋 <b>Warp-Bot 10.3 (SQLite & sing-box)</b>\n"
                  "• Configs & stats\n• Auto-ping & auto-refresh\n"
                  "• Smart scanner\n• Diagnostics & monitoring\n"
                  "• Profiles (Mobile, Wi-Fi, DPI)\n\nℹ️ /help — commands",
@@ -3222,6 +3222,12 @@ async def run_autoping_report(chat_id: int, message: Optional[Message] = None):
         InlineKeyboardButton(text="🔄 Повторить", callback_data="autoping_now"),
         InlineKeyboardButton(text="⬅️ В меню", callback_data="menu_back"),
     ]])
+    heal_note = await _run_autoheal_103(force=False)
+    if heal_note:
+        text = text + "\n\n" + heal_note
+    heal_note = await _run_autoheal_103(force=False)
+    if heal_note:
+        text = text + "\n\n" + heal_note
     if message:
         await safe_ui_update(message, text, parse_mode="HTML", reply_markup=kb)
     elif chat_id:
@@ -3295,6 +3301,7 @@ def get_main_menu(lang: str = "ru") -> InlineKeyboardMarkup:
              InlineKeyboardButton(text="📊 Stats & Backup", callback_data="menu_stats")],
             [InlineKeyboardButton(text="⏰ Scheduled auto-ping", callback_data="autoping_menu"),
              InlineKeyboardButton(text="🌐 Language (RU/EN)", callback_data="lang_toggle")],
+            [InlineKeyboardButton(text="🛠 Service & Tools v10.3", callback_data="srv103_menu")],
         ])
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🚀 Сгенерировать конфиг", callback_data="menu_gen")],
@@ -3306,6 +3313,7 @@ def get_main_menu(lang: str = "ru") -> InlineKeyboardMarkup:
          InlineKeyboardButton(text="📊 Статистика и Бэкап", callback_data="menu_stats")],
         [InlineKeyboardButton(text="⏰ Автопинг по расписанию", callback_data="autoping_menu"),
          InlineKeyboardButton(text="🌐 Язык (RU/EN)", callback_data="lang_toggle")],
+        [InlineKeyboardButton(text="🛠 Сервис и фичи v10.3", callback_data="srv103_menu")],
     ])
 
 
@@ -5462,6 +5470,185 @@ async def global_error_handler(event):
 # ==========================================
 
 
+
+async def _srv103_kb() -> InlineKeyboardMarkup:
+    heal_on = (await get_setting("autoheal_enabled", "0")) == "1"
+    heal_txt = "🩺 Автозамена упавших IP: ✅ ВКЛ" if heal_on else "🩺 Автозамена упавших IP: ❌ ВЫКЛ"
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="📊 Статус системы и батареи", callback_data="srv103_sys")],
+        [InlineKeyboardButton(text=heal_txt, callback_data="srv103_heal_toggle")],
+        [InlineKeyboardButton(text="⚡ Проверить и вылечить IP сейчас", callback_data="srv103_heal_now")],
+        [InlineKeyboardButton(text="🎛 Пресеты AWG 1.5 (QUIC)", callback_data="srv103_presets")],
+        [InlineKeyboardButton(text="🔄 Обновить бота с GitHub", callback_data="srv103_update")],
+        [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu_back")],
+    ])
+
+
+async def _run_autoheal_103(force: bool = False) -> str:
+    if not force and (await get_setting("autoheal_enabled", "0")) != "1":
+        return ""
+    db = await load_db()
+    cfgs = db.get("configs", [])
+    if not cfgs:
+        return "⚠️ В базе нет конфигов."
+    cands = ["162.159.192.1:2408", "162.159.192.9:934", "162.159.195.1:500", "162.159.195.83:8854", "188.114.96.1:1701", "188.114.97.3:4177", "188.114.98.55:942", "188.114.99.153:2408"]
+    async def _chk(ep_str: str) -> float:
+        h = ep_str.rpartition(":")[0].strip("[]")
+        t0 = time.perf_counter()
+        try:
+            _, w = await asyncio.wait_for(asyncio.open_connection(h, 443), timeout=2.0)
+            w.close()
+            await w.wait_closed()
+            return (time.perf_counter() - t0) * 1000.0
+        except Exception:
+            return -1.0
+    healed, alive = [], 0
+    for c in cfgs:
+        ep = c.get("endpoint", "")
+        if not ep:
+            continue
+        if await _chk(ep) > 0:
+            alive += 1
+            continue
+        best_ep, best_ms = None, 99999.0
+        for cd in cands:
+            if cd != ep:
+                cms = await _chk(cd)
+                if 0 < cms < best_ms:
+                    best_ep, best_ms = cd, cms
+        if best_ep:
+            c["content"] = re.sub(r"^Endpoint\s*=\s*\S+", f"Endpoint = {best_ep}", c["content"], flags=re.MULTILINE)
+            c["endpoint"] = best_ep
+            healed.append(f"• <b>{sanitize_html(c.get('name', 'CFG'))}</b>: <code>{ep}</code> ➡️ <code>{best_ep}</code> ({best_ms:.0f} мс)")
+    if healed:
+        await save_db(db)
+        return "🩺 <b>Автолечение Endpoint-ов:</b>\n" + "\n".join(healed)
+    return f"✅ <b>Все активные серверы ({alive}/{len(cfgs)}) в норме</b>."
+
+@dp.callback_query(F.data == "srv103_heal_toggle")
+async def cb_srv103_heal_toggle(cb: CallbackQuery):
+    nxt = "0" if (await get_setting("autoheal_enabled", "0")) == "1" else "1"
+    await set_setting("autoheal_enabled", nxt)
+    await safe_answer(cb, "✅ Автозамена IP включена!" if nxt == "1" else "❌ Автозамена выключена")
+    await safe_ui_update(cb.message, cb.message.html_text, parse_mode="HTML", reply_markup=await _srv103_kb())
+
+@dp.callback_query(F.data == "srv103_heal_now")
+async def cb_srv103_heal_now(cb: CallbackQuery):
+    await safe_answer(cb)
+    await safe_ui_update(cb.message, "⏳ <b>Проверяю Endpoint-ы в базе...</b>", parse_mode="HTML")
+    res = await _run_autoheal_103(force=True)
+    await safe_ui_update(cb.message, res, parse_mode="HTML", reply_markup=await _srv103_kb())
+
+_AWG_PRESETS_103 = {
+    "mob": ("📱 Мобильный РФ (QUIC I1 + Jc=10)", 10, 100, 1000, "ca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4"),
+    "hard": ("🛡 Усиленный ТСПУ (QUIC I1 + Jc=15)", 15, 120, 1100, "ca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4"),
+    "wifi": ("🏠 Домашний Wi-Fi (Лёгкий Jc=4)", 4, 50, 500, "c00000000108010203040506070800004000000000000000"),
+}
+
+@dp.callback_query(F.data == "srv103_presets")
+async def cb_srv103_presets(cb: CallbackQuery):
+    await safe_answer(cb)
+    rows = [[InlineKeyboardButton(text=v[0], callback_data=f"srv103_apply_{k}")] for k, v in _AWG_PRESETS_103.items()]
+    rows.append([InlineKeyboardButton(text="⬅️ Назад в Сервис", callback_data="srv103_menu")])
+    await safe_ui_update(cb.message, "🎛 <b>Пресеты AWG 1.5 (QUIC):</b>\nВыберите профиль обфускации для всех ваших ключей:", parse_mode="HTML", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+
+@dp.callback_query(F.data.startswith("srv103_apply_"))
+async def cb_srv103_apply_preset(cb: CallbackQuery):
+    key = cb.data.replace("srv103_apply_", "", 1)
+    title, jc, jmin, jmax, qhex = _AWG_PRESETS_103[key]
+    db = await load_db()
+    cfgs = db.get("configs", [])
+    for c in cfgs:
+        lines = [ln for ln in c["content"].splitlines() if not re.match(r"^(Jc|Jmin|Jmax|S1|S2|H1|H2|H3|H4|I1)\s*=", ln.strip())]
+        out = []
+        for ln in lines:
+            out.append(ln)
+            if ln.strip() == "[Interface]":
+                out.extend([f"Jc = {jc}", f"Jmin = {jmin}", f"Jmax = {jmax}", "S1 = 0", "S2 = 0", "H1 = 1", "H2 = 2", "H3 = 3", "H4 = 4", f"I1 = <b 0x{qhex}>"])
+        c["content"] = "\n".join(out)
+    await save_db(db)
+    await safe_answer(cb, f"✅ Применён: {title}", show_alert=True)
+    await safe_ui_update(cb.message, f"✅ <b>Пресет «{sanitize_html(title)}» применён ко всем ключам ({len(cfgs)} шт.)!</b>", parse_mode="HTML", reply_markup=await _srv103_kb())
+
+@dp.callback_query(F.data == "srv103_menu")
+async def cb_srv103_menu(cb: CallbackQuery):
+    await safe_answer(cb)
+    txt = "🛠 <b>Сервис и инструменты v10.3</b>\n\nВыберите нужный инструмент управления и автоматизации:"
+    await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
+
+@dp.callback_query(F.data == "srv103_sys")
+async def cb_srv103_sys(cb: CallbackQuery):
+    await safe_answer(cb)
+    up = int(time.time() - _BOT_START_TS)
+    h, rem = divmod(up, 3600)
+    m, s = divmod(rem, 60)
+    rss = 0.0
+    try:
+        with open("/proc/self/status") as f:
+            for ln in f:
+                if ln.startswith("VmRSS:"):
+                    rss = int(ln.split()[1]) / 1024.0
+                    break
+    except Exception:
+        pass
+    bat_str = "недоступно"
+    try:
+        bat = await get_battery_info()
+        if bat:
+            pct = bat.get("percentage", "?")
+            temp = bat.get("temperature", "?")
+            plug = "⚡" if str(bat.get("status", "")).upper() == "CHARGING" else "🔋"
+            bat_str = f"{plug} <b>{pct}%</b> ({temp}°C)"
+    except Exception:
+        pass
+    db = await load_db()
+    ap_on = (await get_setting("autoping_enabled", "0")) == "1"
+    ap_int = await get_setting("autoping_interval", "6")
+    heal_on = (await get_setting("autoheal_enabled", "0")) == "1"
+    free_gb = 0.0
+    try:
+        st = os.statvfs("/sdcard/Download")
+        free_gb = (st.f_bavail * st.f_frsize) / (1024 ** 3)
+    except Exception:
+        pass
+    txt = (
+        f"📊 <b>Статус системы и батареи (v10.3):</b>\n\n"
+        f"• <b>Батарея:</b> {bat_str}\n"
+        f"• <b>Uptime:</b> {h} ч {m} мин {s} сек\n"
+        f"• <b>Память (RSS):</b> {rss:.1f} МБ\n"
+        f"• <b>Ключей в базе:</b> {len(db.get('configs', []))}\n"
+        f"• <b>Автопинг:</b> {'✅ Вкл (' + ap_int + ' ч)' if ap_on else '❌ Выкл'}\n"
+        f"• <b>Автолечение IP:</b> {'✅ Вкл' if heal_on else '❌ Выкл'}\n"
+        f"• <b>Свободно в Download:</b> {free_gb:.1f} ГБ"
+    )
+    await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
+
+@dp.callback_query(F.data == "srv103_update")
+async def cb_srv103_update(cb: CallbackQuery):
+    await safe_answer(cb)
+    await safe_ui_update(cb.message, "⏳ <b>Создаю бэкап и проверяю обновления на GitHub...</b>", parse_mode="HTML")
+    repo_dir = os.path.expanduser("~/repo")
+    try:
+        os.makedirs("/sdcard/Download", exist_ok=True)
+        bak = f"/sdcard/Download/warp_bot_pre_update_{datetime.now().strftime('%Y%m%d_%H%M%S')}.py"
+        shutil.copy2(os.path.abspath(__file__), bak)
+        proc = await asyncio.create_subprocess_exec("git", "-C", repo_dir, "pull", "--ff-only", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        out, err = await asyncio.wait_for(proc.communicate(), timeout=15)
+        res_txt = (out.decode("utf-8", "ignore") + err.decode("utf-8", "ignore")).strip()
+        if "Already up to date" in res_txt:
+            await safe_ui_update(cb.message, f"✅ <b>У вас самая свежая версия!</b>\n💾 Бэкап: <code>{os.path.basename(bak)}</code>", parse_mode="HTML", reply_markup=await _srv103_kb())
+        elif proc.returncode == 0:
+            src_py = os.path.join(repo_dir, "warp_bot-v10.0.py")
+            if os.path.exists(src_py):
+                shutil.copy2(src_py, os.path.abspath(__file__))
+            await safe_ui_update(cb.message, f"🚀 <b>Обновление загружено!</b>\n<pre>{sanitize_html(res_txt[:300])}</pre>\n🔄 Перезапускаю...", parse_mode="HTML")
+            await asyncio.sleep(1.5)
+            os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
+        else:
+            await safe_ui_update(cb.message, f"❌ <b>Ошибка git pull:</b>\n<pre>{sanitize_html(res_txt[:300])}</pre>", parse_mode="HTML", reply_markup=await _srv103_kb())
+    except Exception as e:
+        await safe_ui_update(cb.message, f"❌ Ошибка: {sanitize_html(str(e))}", parse_mode="HTML", reply_markup=await _srv103_kb())
+
 @dp.callback_query(F.data == "menu_back")
 async def cb_menu_back(cb: CallbackQuery):
     await safe_answer(cb)
@@ -5983,7 +6170,7 @@ async def _handle_webui_page(request: web.Request) -> web.Response:
 
     html = f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Warp-Бот 10.0 — Web UI</title>
+<title>Warp-Бот 10.3 — Web UI</title>
 <style>
 body {{ font-family: sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }}
 .card {{ background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 14px; }}
@@ -5998,7 +6185,7 @@ th, td {{ text-align: left; padding: 8px 4px; border-bottom: 1px solid #334155; 
 input[type=text] {{ width: 100%; box-sizing: border-box; padding: 9px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; margin-bottom: 8px; }}
 </style></head><body>
 {banner}
-<div class="card"><h1>🚀 Warp-Бот 10.0 — Ultimate Web UI</h1>
+<div class="card"><h1>🚀 Warp-Бот 10.3 — Ultimate Web UI</h1>
 <div>Профилей: <b>{len(configs)}</b> | Всего создано: <b>{db.get('stats', {}).get('total_created', 0)}</b></div></div>
 <div class="card"><h2>⚡ Генерация и подписки</h2>
 <form method="post" action="/panel/{valid_token}/gen" style="display:inline;"><button class="btn" type="submit">➕ Создать WARP</button></form>
@@ -6207,7 +6394,7 @@ async def main():
 
     try:
         log.info("Бот запущен. Админы: %s", ADMIN_IDS)
-        startup_banner = "🟢 <b>Warp-Бот 10.0 запущен и на связи!</b>" if LANG == "ru" else "🟢 <b>Warp-Bot 10.0 is online!</b>"
+        startup_banner = "🟢 <b>Warp-Бот 10.3 запущен и на связи!</b>" if LANG == "ru" else "🟢 <b>Warp-Bot 10.3 is online!</b>"
         for adm_id in ADMIN_IDS:
             for _attempt in range(15):
                 try:
