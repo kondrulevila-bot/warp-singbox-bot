@@ -3218,11 +3218,15 @@ async def run_autoping_report(chat_id: int, message: Optional[Message] = None):
         text += "\n✅ Все серверы отвечают."
     if len(text) > 3900:
         text = truncate_html(text, 3900)
+    kb = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="🔄 Повторить", callback_data="autoping_now"),
+        InlineKeyboardButton(text="⬅️ В меню", callback_data="menu_back"),
+    ]])
     if message:
-        await safe_ui_update(message, text, parse_mode="HTML")
+        await safe_ui_update(message, text, parse_mode="HTML", reply_markup=kb)
     elif chat_id:
         with suppress(Exception):
-            await bot.send_message(chat_id, text, parse_mode="HTML")
+            await bot.send_message(chat_id, text, parse_mode="HTML", reply_markup=kb)
 
 
 async def autoping_loop():
