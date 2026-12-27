@@ -1755,19 +1755,21 @@ def conf_to_clash_yaml(conf_text: str, name: str = "WARP-Bot") -> str:
             except Exception:
                 pass
 
-    awg_opts = {}
-    for k_conf, k_yaml in (("Jc", "jc"), ("Jmin", "jmin"), ("Jmax", "jmax"), ("S1", "s1"), ("S2", "s2"), ("H1", "h1"), ("H2", "h2"), ("H3", "h3"), ("H4", "h4")):
-        if k_conf in iface and str(iface[k_conf]).isdigit():
-            awg_opts[k_yaml] = int(iface[k_conf])
-    if awg_opts:
-        awg_opts.setdefault("s1", 0)
-        awg_opts.setdefault("s2", 0)
-        awg_opts.setdefault("h1", 1)
-        awg_opts.setdefault("h2", 2)
-        awg_opts.setdefault("h3", 3)
-        awg_opts.setdefault("h4", 4)
-        awg_opts.setdefault("i1", "<b 0xca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4>")
-        proxy["amnezia-wg-option"] = awg_opts
+    # Принудительная QUIC-приманка и безопасная для Cloudflare WARP обфускация в РФ
+    quic_hex = "ca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4"
+    awg_opts = {
+        "jc": int(iface["Jc"]) if str(iface.get("Jc", "")).isdigit() else 10,
+        "jmin": int(iface["Jmin"]) if str(iface.get("Jmin", "")).isdigit() else 100,
+        "jmax": int(iface["Jmax"]) if str(iface.get("Jmax", "")).isdigit() else 1000,
+        "s1": 0,
+        "s2": 0,
+        "h1": 1,
+        "h2": 2,
+        "h3": 3,
+        "h4": 4,
+        "i1": str(iface.get("I1", f"<b 0x{quic_hex}>")),
+    }
+    proxy["amnezia-wg-option"] = awg_opts
 
     clash_cfg = {
         "mixed-port": 7890,
