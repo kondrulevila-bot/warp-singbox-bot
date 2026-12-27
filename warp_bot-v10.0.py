@@ -1910,10 +1910,9 @@ def conf_to_xray_json(conf_text: str) -> dict:
         ],
         "remarks": "WARP-Bot Xray",
         "routing": {
-            "domainStrategy": "IPIfNonMatch",
+            "domainStrategy": "AsIs",
             "rules": [
-                {"ip": ["geoip:private", "geoip:ru"], "outboundTag": "direct", "type": "field"},
-                {"domain": ["regexp:.*\\.(ru|su|xn--p1ai)$", "domain:gosuslugi.ru", "domain:sberbank.ru", "domain:tbank.ru", "domain:vtb.ru", "domain:alfabank.ru", "domain:yandex.ru", "domain:vk.com"], "outboundTag": "direct", "type": "field"},
+                {"ip": ["geoip:private"], "outboundTag": "direct", "type": "field"},
                 {"outboundTag": "proxy", "network": "tcp,udp", "type": "field"}
             ]
         }
@@ -2415,16 +2414,6 @@ async def start_monitor(cfg_id: int, chat_id: int) -> tuple[bool, str]:
                 {"inboundTag": ["api"], "outboundTag": "api", "type": "field"},
                 {"ip": tg_ips, "outboundTag": "proxy", "type": "field"},
                 {"ip": direct_ips, "outboundTag": "direct", "type": "field"},
-                {
-                    "domain": [
-                        "regexp:.*\\.(ru|su|xn--p1ai)$",
-                        "domain:gosuslugi.ru", "domain:sberbank.ru", "domain:tbank.ru",
-                        "domain:vtb.ru", "domain:alfabank.ru", "domain:yandex.ru",
-                        "domain:vk.com", "domain:ozon.ru", "domain:wildberries.ru"
-                    ],
-                    "outboundTag": "direct",
-                    "type": "field"
-                },
                 {"outboundTag": "proxy", "network": "tcp,udp", "type": "field"},
             ]
             run_cfg["routing"]["rules"] = ru_rules
@@ -5921,11 +5910,11 @@ async def _handle_sub_request(request: web.Request) -> web.Response:
                     {"tag": "dns-remote", "type": "https", "server": "1.1.1.1", "detour": "proxy"},
                     {"tag": "dns-local", "type": "udp", "server": "77.88.8.8"},
                 ],
-                "rules": [{"domain_suffix": [".ru", ".su", ".xn--p1ai"], "server": "dns-local"}] if split_ru else [],
+                "rules": [],
                 "strategy": "ipv4_only",
             },
             "outbounds": [main_group] + outbounds + [{"type": "direct", "tag": "direct"}],
-            "route": build_split_rules_singbox(split_ru=split_ru),
+            "route": build_split_rules_singbox(split_ru=False),
         }
         return web.json_response(full_sb, headers=headers)
 
