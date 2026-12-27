@@ -1565,23 +1565,16 @@ def conf_to_hiddify_json(conf_text: str, name: str = "WARP-Bot") -> dict:
     sb = conf_to_singbox_json(conf_text, use_endpoints=False)
     wg = sb["outbounds"][0]
     wg["tag"] = name
-    awg_map = {
-        "Jc": "jc", "Jmin": "jmin", "Jmax": "jmax",
-        "S1": "s1", "S2": "s2",
-        "H1": "h1", "H2": "h2", "H3": "h3", "H4": "h4",
-    }
-    for k_conf, k_json in awg_map.items():
-        m = re.search(rf"^{k_conf}\s*=\s*(\d+)", conf_text, re.MULTILINE)
-        if m:
-            wg[k_json] = int(m.group(1))
-    m_i1 = re.search(r"^I1\s*=\s*(.+)$", conf_text, re.MULTILINE)
-    if m_i1:
-        wg["i1"] = m_i1.group(1).strip()
+    wg["mtu"] = 1280
+    # Удаляем поля AWG 1.5, вызывающие unknown field в стандартном ядре Hiddify/sing-box
+    for k in ("jc", "jmin", "jmax", "s1", "s2", "h1", "h2", "h3", "h4", "i1"):
+        wg.pop(k, None)
+    dns_url = "https://" + "1.1.1.1/dns-query"
     return {
         "log": {"level": "warn"},
         "dns": {
             "servers": [
-                {"tag": "dns-remote", "address": "https://1.1.1", "detour": name},
+                {"tag": "dns-remote", "address": dns_url, "detour": name},
                 {"tag": "dns-direct", "address": "77.88.8.8", "detour": "direct"},
             ],
             "rules": [{"domain_suffix": [".ru", ".su", ".xn--p1ai"], "server": "dns-direct"}],
