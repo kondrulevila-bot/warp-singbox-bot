@@ -1,10 +1,10 @@
 # Warp-Бот — личный помощник для стабильного YouTube и Telegram
 
-[![Release](https://img.shields.io/github/v/release/kondrulevila-bot/warp-singbox-bot?color=blue&label=Release)](https://github.com/kondrulevila-bot/warp-singbox-bot/releases)
+[![Release](https:https://shields.io/badge/Release-v10.3-blue?style=flat-square)](https://github.comkondrulevila-bot/warp-singbox-bot/releases)
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Termux%20%7C%20Linux-green)
 ![Protocols](https://img.shields.io/badge/Protocols-AmneziaWG%201.5%20%7C%20WARP%20%7C%20Xray%20%7C%20sing--box-orange)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org)
-[![Stars](https://img.shields.io/github/stars/kondrulevila-bot/warp-singbox-bot?style=social)](https://github.com/kondrulevila-bot/warp-singbox-bot)
+[![Stars](https:https://shields.io/github/stars/kondrulevila-bot/warp-singbox-bot?style=flat-square&color=yellow)](https://github.comkondrulevila-bot/warp-singbox-bot/stargazers)
 
 Бесплатный Telegram-бот, который работает прямо на вашем Android-телефоне (через Termux) или на домашнем Linux-сервере. Он сам создаёт ключи подключения, отбирает самые быстрые серверы и выдаёт готовые профили, QR-коды и подписки для **AmneziaVPN**, **AmneziaWG**, **v2rayNG** и **Prizrak-Box** (оптимизировано под Prizrak-Box, так как он заметно легче и быстрее, чем FlClash).
 
