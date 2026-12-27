@@ -1596,7 +1596,7 @@ def conf_to_hiddify_json(conf_text: str, name: str = "WARP-Bot") -> dict:
         },
     }
 
-def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
+def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot", compact_qr: bool = False) -> str:
     iface, peer = {}, {}
     cur = None
     for line in conf_text.splitlines():
@@ -1621,7 +1621,7 @@ def conf_to_amnezia_vpn_uri(conf_text: str, name: str = "WARP-Bot") -> str:
 
     dns1 = ".".join(["94", "140", "14", "14"])
     dns2 = ".".join(["8", "8", "8", "8"])
-    quic_hex = "ca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4"
+    quic_hex = "c00000000108010203040506070800004000000000000000" if compact_qr else "ca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4"
 
     cfg_lines = [
         "[Interface]",
@@ -2564,7 +2564,7 @@ async def send_amnezia_vpn_uri(cb: CallbackQuery):
     if cfg is None: await safe_answer(cb, "❌ Не найден", show_alert=True); return
     await safe_answer(cb)
     if is_uri_content(cfg["content"]): await cb.message.answer("ℹ️ Только для WARP/AWG", parse_mode=None); return
-    try: v_uri = conf_to_amnezia_vpn_uri(cfg["content"], name=cfg["name"])
+    try: v_uri = conf_to_amnezia_vpn_uri(cfg["content"], name=cfg["name"], compact_qr=True)
     except Exception as e: await cb.message.answer(f"❌ Ошибка: {sanitize_html(str(e))}", parse_mode="HTML"); return
     fname = sanitize_filename(cfg["name"], 25) or f"config_{idx}"
     sent = await cb.message.answer_document(BufferedInputFile(v_uri.encode("utf-8"), filename=f"{fname}.vpn"), parse_mode="HTML", caption=f"🔐 <b>AmneziaVPN ({sanitize_html(cfg['name'])})</b>\nНажми на файл <code>.vpn</code> выше и выбери «Открыть в AmneziaVPN».\n⏳ Удалится через {AUTO_DELETE_SECONDS} сек.")
@@ -5581,14 +5581,9 @@ async def send_qr_xray(cb: CallbackQuery):
         )
         return
     try:
-        xj = conf_to_xray_json(cfg["content"])
-        xj["remarks"] = cfg["name"]
-        compact = json.dumps(xj, ensure_ascii=False, separators=(",", ":"))
-        if len(compact.encode("utf-8")) > 2900:
-            await cb.message.answer("⚠️ Конфиг слишком большой для одного QR-кода. Используйте кнопку «📄 Xray JSON (v2rayNG)».")
-            return
+        compact = conf_to_wg_uri(cfg["content"], name=cfg["name"])
         import qrcode, io
-        qr = qrcode.QRCode(border=2)
+        qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, box_size=10, border=4)
         qr.add_data(compact)
         qr.make(fit=True)
         img = qr.make_image(fill_color="black", back_color="white")
