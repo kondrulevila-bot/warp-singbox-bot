@@ -4639,7 +4639,7 @@ async def show_config_card(message: Message, idx: int, ping_status: str = ""):
         [InlineKeyboardButton(text="📄 sing-box JSON", callback_data=f"json_{idx}"), InlineKeyboardButton(text="📱 QR sing-box", callback_data=f"qrjson_{idx}")],
         [InlineKeyboardButton(text="📄 Xray JSON (v2rayNG)", callback_data=f"xray_{idx}"), InlineKeyboardButton(text="📱 QR Xray", callback_data=f"qrxray_{idx}")],
         [InlineKeyboardButton(text="📄 YAML (Prizrak-Box)", callback_data=f"yaml_{idx}"), InlineKeyboardButton(text="📱 QR YAML", callback_data=f"qryaml_{idx}")],
-        [InlineKeyboardButton(text="🔐 Amnezia vpn://", callback_data=f"amzuri_{idx}"), InlineKeyboardButton(text="📱 QR Amnezia", callback_data=f"qramz_{idx}")],
+        [InlineKeyboardButton(text="🔐 Amnezia vpn://", callback_data=f"amzuri_{idx}"), InlineKeyboardButton(text="📋 Ссылка vpn://", callback_data=f"qramz_{idx}")],
     [InlineKeyboardButton(text="⛓ WARP-in-WARP JSON", callback_data=f"chain_wiw_{idx}"),
     InlineKeyboardButton(text="⛓ VLESS+WARP JSON", callback_data=f"chain_ext_{idx}")],
     [InlineKeyboardButton(text="⬅️ К списку", callback_data="list_page_0_all")],
@@ -5574,9 +5574,11 @@ async def send_qr_xray(cb: CallbackQuery):
         )
         return
     try:
-        compact = conf_to_wg_uri(cfg["content"], name=cfg["name"])
+        xj = conf_to_xray_json(cfg["content"])
+        xj["remarks"] = cfg["name"]
+        compact = json.dumps(xj, ensure_ascii=False, separators=(",", ":"))
         import qrcode, io
-        qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, box_size=10, border=4)
+        qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, box_size=8, border=4)
         qr.add_data(compact)
         qr.make(fit=True)
         img = qr.make_image(fill_color="black", back_color="white")
