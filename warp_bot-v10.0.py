@@ -2084,7 +2084,7 @@ MONITOR: dict = {
 }
 
 
-def _fmt_bytes(n: float) -> str:
+def __fmt_bytes(n: float) -> str:
     n = float(n)
     for unit in ("Б", "КБ", "МБ", "ГБ", "ТБ"):
         if n < 1024 or unit == "ТБ":
@@ -2332,7 +2332,7 @@ async def monitor_loop():
                             chat,
                             f"⏹ Автоостановка мониторинга «{sanitize_html(MONITOR['name'])}»\n"
                             f"Причина: {reason}\n"
-                            f"⬆️ {_fmt_bytes(MONITOR['up'])} | ⬇️ {_fmt_bytes(MONITOR['down'])}",
+                            f"⬆️ {__fmt_bytes(MONITOR['up'])} | ⬇️ {__fmt_bytes(MONITOR['down'])}",
                             parse_mode=None,
                         )
                 break
@@ -2494,9 +2494,9 @@ def _monitor_text() -> str:
         f"📈 <b>Мониторинг трафика</b>\n\n"
         f"Конфиг: {sanitize_html(MONITOR['name'])}\n"
         f"Статус: 🟢 Работает ({mins} мин, лимит {limit_txt})\n\n"
-        f"Скорость сейчас:\n  ⬆️ {_fmt_bytes(MONITOR['cur_up'])}/с\n  ⬇️ {_fmt_bytes(MONITOR['cur_down'])}/с\n\n"
-        f"Итог WARP (зарубеж):\n  ⬆️ {_fmt_bytes(MONITOR['up'])} | ⬇️ {_fmt_bytes(MONITOR['down'])}\n"
-        f"Напрямую по РФ (Direct):\n  ⬆️ {_fmt_bytes(MONITOR.get('dir_up', 0))} | ⬇️ {_fmt_bytes(MONITOR.get('dir_down', 0))}\n\n"
+        f"Скорость сейчас:\n  ⬆️ {__fmt_bytes(MONITOR['cur_up'])}/с\n  ⬇️ {__fmt_bytes(MONITOR['cur_down'])}/с\n\n"
+        f"Итог WARP (зарубеж):\n  ⬆️ {__fmt_bytes(MONITOR['up'])} | ⬇️ {__fmt_bytes(MONITOR['down'])}\n"
+        f"Напрямую по РФ (Direct):\n  ⬆️ {__fmt_bytes(MONITOR.get('dir_up', 0))} | ⬇️ {__fmt_bytes(MONITOR.get('dir_down', 0))}\n\n"
         f"Снимки: каждые {TRAFFIC_SNAPSHOT_SEC} сек → SQLite"
     )
 
@@ -2766,10 +2766,30 @@ async def cmd_traffic(message: Message):
         mins = int((time.time() - MONITOR["started"]) // 60)
         text = (
             f"📈 Мониторинг «{sanitize_html(MONITOR['name'])}» — 🟢 работает ({mins} мин)\n"
-            f"Скорость сейчас: ⬆️ {_fmt_bytes(MONITOR['cur_up'])}/с, ⬇️ {_fmt_bytes(MONITOR['cur_down'])}/с\n"
-            f"Итог за сессию: ⬆️ {_fmt_bytes(MONITOR['up'])}, ⬇️ {_fmt_bytes(MONITOR['down'])}"
+            f"Скорость сейчас: ⬆️ {__fmt_bytes(MONITOR['cur_up'])}/с, ⬇️ {__fmt_bytes(MONITOR['cur_down'])}/с\n"
+            f"Итог за сессию: ⬆️ {__fmt_bytes(MONITOR['up'])}, ⬇️ {__fmt_bytes(MONITOR['down'])}"
         )
-        await message.answer(text, parse_mode="HTML")
+        ap_on = (await get_setting("autoping_enabled", "0")) == "1"
+    ap_int = await get_setting("autoping_interval", "6")
+    heal_on = (await get_setting("autoheal_enabled", "0")) == "1"
+    free_gb = 0.0
+    try:
+        st_fs = os.statvfs("/sdcard/Download")
+        free_gb = (st_fs.f_bavail * st_fs.f_frsize) / (1024 ** 3)
+    except Exception:
+        pass
+    extra = (
+        f"\n⏰ Автопинг: {'✅ Вкл (' + ap_int + ' ч)' if ap_on else '❌ Выкл'}"
+        f"\n🩺 Автолечение IP: {'✅ Вкл' if heal_on else '❌ Выкл'}"
+        f"\n💾 Свободно в Download: {free_gb:.1f} ГБ"
+    )
+    return text + extra
+
+@dp.message(Command("health"))
+async def _cmd_health_wrapper(message: Message):
+    txt = await cmd_health(message)
+    if txt:
+        await message.answer(txt, parse_mode="HTML")
         return
     rows = await asyncio.to_thread(_traffic_rows_sync, 10)
     if not rows:
@@ -2779,7 +2799,7 @@ async def cmd_traffic(message: Message):
     lines = []
     for cfg_id, ts, up, down in rows:
         _, c_obj = resolve_cfg(db, cfg_id); name = c_obj["name"] if c_obj else f"#{cfg_id}"
-        lines.append(f"{ts[:16].replace('T', ' ')} — {sanitize_html(name)}: ⬆️ {_fmt_bytes(up)}, ⬇️ {_fmt_bytes(down)}")
+        lines.append(f"{ts[:16].replace('T', ' ')} — {sanitize_html(name)}: ⬆️ {__fmt_bytes(up)}, ⬇️ {__fmt_bytes(down)}")
     await message.answer("📈 <b>Последние снимки трафика:</b>\n\n" + "\n".join(lines), parse_mode="HTML")
 
 
@@ -3421,13 +3441,12 @@ async def cmd_stats(message: Message):
         f"• В базе сейчас: {len(db['configs'])}\n"
         f"• Создано сегодня: {today_n}\n"
         f"• За 7 дней: {week_n}\n"
-        f"• Трафик по снимкам: ⬆️ {_fmt_bytes(up_tot)}, ⬇️ {_fmt_bytes(down_tot)}",
+        f"• Трафик по снимкам: ⬆️ {__fmt_bytes(up_tot)}, ⬇️ {__fmt_bytes(down_tot)}",
         reply_markup=get_main_menu(lang),
     )
    
   
-@dp.message(Command("health"))
-async def cmd_health(message: Message):
+async def cmd_health(message: Message) -> str:
     uptime = time.time() - _BOT_START_TS
     h, rem = divmod(int(uptime), 3600)
     m, s = divmod(rem, 60)
@@ -3490,7 +3509,21 @@ async def cmd_health(message: Message):
         f"⚙️ sing-box: {sanitize_html(singbox_ver)}\n"
         f"🐍 Python: {sys.version.split()[0]}"
     )
-    await message.answer(text, parse_mode="HTML")
+    ap_on = (await get_setting("autoping_enabled", "0")) == "1"
+    ap_int = await get_setting("autoping_interval", "6")
+    heal_on = (await get_setting("autoheal_enabled", "0")) == "1"
+    free_gb = 0.0
+    try:
+        st_fs = os.statvfs("/sdcard/Download")
+        free_gb = (st_fs.f_bavail * st_fs.f_frsize) / (1024 ** 3)
+    except Exception:
+        pass
+    extra = (
+        f"\n⏰ Автопинг: {'✅ Вкл (' + ap_int + ' ч)' if ap_on else '❌ Выкл'}"
+        f"\n🩺 Автолечение IP: {'✅ Вкл' if heal_on else '❌ Выкл'}"
+        f"\n💾 Свободно в Download: {free_gb:.1f} ГБ"
+    )
+    return text + extra
    
   
 @dp.message(Command("audit"))
@@ -5479,6 +5512,9 @@ async def _srv103_kb() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text=heal_txt, callback_data="srv103_heal_toggle")],
         [InlineKeyboardButton(text="⚡ Проверить и вылечить IP сейчас", callback_data="srv103_heal_now")],
         [InlineKeyboardButton(text="🎛 Пресеты AWG 1.5 (QUIC)", callback_data="srv103_presets")],
+        [InlineKeyboardButton(text="🔗 Локальная подписка", callback_data="srv103_sub")],
+        [InlineKeyboardButton(text="📜 Журнал (Audit)", callback_data="srv103_audit"),
+         InlineKeyboardButton(text="♻️ Откат .bak", callback_data="srv103_restore")],
         [InlineKeyboardButton(text="🔄 Обновить бота с GitHub", callback_data="srv103_update")],
         [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu_back")],
     ])
@@ -5576,51 +5612,54 @@ async def cb_srv103_menu(cb: CallbackQuery):
     txt = "🛠 <b>Сервис и инструменты v10.3</b>\n\nВыберите нужный инструмент управления и автоматизации:"
     await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
 
+@dp.callback_query(F.data == "srv103_close_msg")
+async def cb_srv103_close_msg(cb: CallbackQuery):
+    await safe_answer(cb)
+    with suppress(Exception):
+        await cb.message.delete()
+
+@dp.callback_query(F.data == "srv103_sub")
+async def cb_srv103_sub(cb: CallbackQuery):
+    await safe_answer(cb)
+    await cmd_sub(cb.message)
+
+@dp.callback_query(F.data == "srv103_restore")
+async def cb_srv103_restore(cb: CallbackQuery):
+    await safe_answer(cb)
+    bak_path = DB_FILE + ".bak"
+    if not os.path.exists(bak_path):
+        sent = await cb.message.answer("❌ Резервная копия <code>.bak</code> не найдена.", parse_mode="HTML")
+        schedule_message_cleanup(sent, 15)
+        return
+    kb = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="✅ Да, восстановить", callback_data="restore_bak_yes"),
+        InlineKeyboardButton(text="🗑 Закрыть", callback_data="srv103_close_msg"),
+    ]])
+    sent = await cb.message.answer(f"⚠️ <b>Восстановить базу из .bak ({os.path.getsize(bak_path)/1024:.1f} КБ)?</b>\n<i>Сообщение удалится через 60 сек.</i>", parse_mode="HTML", reply_markup=kb)
+    schedule_message_cleanup(sent, 60)
+
+@dp.callback_query(F.data == "srv103_audit")
+async def cb_srv103_audit(cb: CallbackQuery):
+    await safe_answer(cb)
+    def _get_rows():
+        try:
+            return [dict(r) for r in _get_conn().execute("SELECT ts, user_id, action, target, detail FROM audit ORDER BY id DESC LIMIT 20").fetchall()]
+        except Exception:
+            return []
+    rows = await asyncio.to_thread(_get_rows)
+    if not rows:
+        txt = "📜 <b>Audit log пуст.</b>"
+    else:
+        lines = ["📜 <b>Audit log (последние 20):</b>\n"]
+        for r in rows:
+            lines.append(f"• <code>{sanitize_html(str(r.get('ts', '')))}</code> | <b>{sanitize_html(str(r.get('action', '')))}</b> | {sanitize_html(str(r.get('detail', ''))[:60])}")
+        txt = "\n".join(lines)
+    await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
+
 @dp.callback_query(F.data == "srv103_sys")
 async def cb_srv103_sys(cb: CallbackQuery):
     await safe_answer(cb)
-    up = int(time.time() - _BOT_START_TS)
-    h, rem = divmod(up, 3600)
-    m, s = divmod(rem, 60)
-    rss = 0.0
-    try:
-        with open("/proc/self/status") as f:
-            for ln in f:
-                if ln.startswith("VmRSS:"):
-                    rss = int(ln.split()[1]) / 1024.0
-                    break
-    except Exception:
-        pass
-    bat_str = "недоступно"
-    try:
-        bat = await get_battery_info()
-        if bat:
-            pct = bat.get("percentage", "?")
-            temp = bat.get("temperature", "?")
-            plug = "⚡" if str(bat.get("status", "")).upper() == "CHARGING" else "🔋"
-            bat_str = f"{plug} <b>{pct}%</b> ({temp}°C)"
-    except Exception:
-        pass
-    db = await load_db()
-    ap_on = (await get_setting("autoping_enabled", "0")) == "1"
-    ap_int = await get_setting("autoping_interval", "6")
-    heal_on = (await get_setting("autoheal_enabled", "0")) == "1"
-    free_gb = 0.0
-    try:
-        st = os.statvfs("/sdcard/Download")
-        free_gb = (st.f_bavail * st.f_frsize) / (1024 ** 3)
-    except Exception:
-        pass
-    txt = (
-        f"📊 <b>Статус системы и батареи (v10.3):</b>\n\n"
-        f"• <b>Батарея:</b> {bat_str}\n"
-        f"• <b>Uptime:</b> {h} ч {m} мин {s} сек\n"
-        f"• <b>Память (RSS):</b> {rss:.1f} МБ\n"
-        f"• <b>Ключей в базе:</b> {len(db.get('configs', []))}\n"
-        f"• <b>Автопинг:</b> {'✅ Вкл (' + ap_int + ' ч)' if ap_on else '❌ Выкл'}\n"
-        f"• <b>Автолечение IP:</b> {'✅ Вкл' if heal_on else '❌ Выкл'}\n"
-        f"• <b>Свободно в Download:</b> {free_gb:.1f} ГБ"
-    )
+    txt = await cmd_health(cb.message)
     await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
 
 @dp.callback_query(F.data == "srv103_update")
@@ -6357,7 +6396,7 @@ async def cmd_sub(message: Message):
         f"ℹ️ Добавь ссылку подписки в клиент или открой веб-панель в браузере."
     )
     go_url = f"http://{SUB_HOST}:{SUB_PORT}/go/{tok}"
-    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="📲 Импорт подписки в v2rayNG", url=go_url)]])
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="📲 Импорт подписки в v2rayNG", url=go_url)], [InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg")]])
     await message.answer(text, parse_mode="HTML", reply_markup=kb)
 
 
