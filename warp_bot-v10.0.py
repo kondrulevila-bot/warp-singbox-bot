@@ -5634,7 +5634,144 @@ async def cb_srv104_widgets(cb: CallbackQuery):
     sdir = os.path.expanduser("~/.shortcuts")
     os.makedirs(sdir, exist_ok=True)
     for fn, body in {
-        "🔄 Перезапуск Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\npkill -9 -f warp_bot; sleep 1; nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &\ntermux-toast 'Warp-Бот 10.4 перезапущен!'\n",
+        "🔄 Перезапуск Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\necho '🚀 Автозапуск Warp-Бот 10.4 (фон)...'\npkill -9 -f warp_bot; sleep 1; nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &\ntermux-toast 'Warp-Бот 10.4 перезапущен!'\n",
+        "📊 Статус Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\nif pgrep -f warp_bot >/dev/null; then termux-toast 'Warp-Бот 10.4: РАБОТАЕТ'; else termux-toast 'Warp-Бот: ОСТАНОВЛЕН'; fi\n",
+        "📋 Логи Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\ntail -n 30 ~/warp_bot.log\nread -p 'Enter...'\n",
+    }.items():
+        fp = os.path.join(sdir, fn)
+        with open(fp, "w", encoding="utf-8") as sf:
+            sf.write(body)
+        os.chmod(fp, 0o755)
+    txt = "📲 <b>Ярлыки для рабочего стола созданы в <code>~/.shortcuts</code>!</b>\nДобавьте виджет <b>Termux:Widget</b> на главный экран Android."
+    await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
+
+
+@dp.callback_query(F.data == "srv104_opt")
+async def cb_srv104_opt(cb: CallbackQuery):
+    await safe_answer(cb)
+    await safe_ui_update(cb.message, "⏳ <b>Сканирую 16 узлов Cloudflare и подбираю самые быстрые Endpoint-ы...</b>", parse_mode="HTML")
+    db = await load_db()
+    cfgs = db.get("configs", [])
+    if not cfgs:
+        await safe_ui_update(cb.message, "⚠️ В базе нет конфигов.", parse_mode="HTML", reply_markup=await _srv103_kb())
+        return
+    pool = [
+        "162.159.192.1:2408", "162.159.192.9:934", "162.159.192.15:854", "162.159.192.200:7156",
+        "162.159.195.1:500", "162.159.195.83:8854", "162.159.195.120:2408", "162.159.195.210:1701",
+        "188.114.96.1:1701", "188.114.96.45:4500", "188.114.97.3:4177", "188.114.97.88:2408",
+        "188.114.98.4:4500", "188.114.98.55:942", "188.114.98.196:1002", "188.114.99.153:2408",
+    ]
+    async def _ping_ep(ep_str: str):
+        h = ep_str.rpartition(":")[0].strip("[]")
+        t0 = time.perf_counter()
+        try:
+            _, w = await asyncio.wait_for(asyncio.open_connection(h, 443), timeout=1.8)
+            w.close()
+            await w.wait_closed()
+            return (ep_str, (time.perf_counter() - t0) * 1000.0)
+        except Exception:
+            return (ep_str, 99999.0)
+    res = await asyncio.gather(*[_ping_ep(ep) for ep in pool])
+    alive = sorted([r for r in res if r[1] < 90000.0], key=lambda x: x[1])
+    if not alive:
+        await safe_ui_update(cb.message, "❌ Не удалось получить отклик от узлов Cloudflare.", parse_mode="HTML", reply_markup=await _srv103_kb())
+        return
+    lines = ["⚡ <b>Оптимизация Endpoint-ов завершена:</b>\n"]
+    for i, c in enumerate(cfgs):
+        best_ep, best_ms = alive[i % len(alive)]
+        old_ep = c.get("endpoint", "")
+        c["content"] = re.sub(r"^Endpoint\s*=\s*\S+", f"Endpoint = {best_ep}", c["content"], flags=re.MULTILINE)
+        c["endpoint"] = best_ep
+        lines.append(f"• <b>{sanitize_html(c.get('name', f'CFG_{i+1}'))}</b>: <code>{old_ep}</code> ➡️ <code>{best_ep}</code> (<b>{best_ms:.0f} мс</b>)")
+    await save_db(db)
+    await safe_ui_update(cb.message, "\n".join(lines), parse_mode="HTML", reply_markup=await _srv103_kb())
+
+@dp.callback_query(F.data == "srv104_multi")
+async def cb_srv104_multi(cb: CallbackQuery):
+    await safe_answer(cb, "🔀 Собираю мульти-профиль...")
+    db = await load_db()
+    cfgs = db.get("configs", [])
+    if len(cfgs) < 2:
+        await safe_answer(cb, "⚠️ Нужно минимум 2 ключа в базе", show_alert=True)
+        return
+    proxies_blocks, names = [], []
+    for i, c in enumerate(cfgs):
+        nm = f"{c.get('name', 'WARP')}_{i+1}"
+        names.append(nm)
+        yml = conf_to_clash_yaml(c["content"], name=nm)
+        p_idx, g_idx = yml.find("proxies:"), yml.find("proxy-groups:")
+        if p_idx != -1 and g_idx != -1:
+            raw_p = yml[p_idx + len("proxies:"):g_idx].strip()
+            p_lines = [ln.rstrip() for ln in raw_p.splitlines() if ln.strip()]
+            if p_lines:
+                first = p_lines[0].lstrip()
+                if not first.startswith("- "):
+                    first = "- " + first
+                fixed = ["  " + first]
+                in_sub = False
+                for ln in p_lines[1:]:
+                    s = ln.lstrip()
+                    if s.startswith("- "):
+                        fixed.append("    " + s)
+                    elif in_sub and ":" in s and not s.startswith(("type:", "server:", "port:", "ip:", "private-key:", "public-key:", "udp:", "mtu:", "persistent-keepalive:", "dns:", "amnezia-wg-option:")):
+                        fixed.append("      " + s)
+                    else:
+                        fixed.append("    " + s)
+                        in_sub = s.endswith(":")
+                proxies_blocks.append("\n".join(fixed))
+    n_list = "\n".join([f"      - {n}" for n in names])
+    u_chk = "http" + chr(58) + "https://gstatic.com"
+    multi_yaml = (
+        "mixed-port: 10808\nallow-lan: false\nmode: rule\nlog-level: warning\n"
+        "proxies:\n" + "\n".join(proxies_blocks) + "\n\n"
+        "proxy-groups:\n"
+        "  - name: 🚀 WARP-Auto (urltest)\n"
+        "    type: url-test\n"
+        f"    url: {u_chk}\n"
+        "    interval: 60\n"
+        "    tolerance: 50\n"
+        "    proxies:\n" + n_list + "\n"
+        "  - name: 🎯 Ручной выбор\n"
+        "    type: select\n"
+        "    proxies:\n"
+        "      - 🚀 WARP-Auto (urltest)\n" + n_list + "\n\n"
+        "rules:\n  - MATCH,🎯 Ручной выбор\n"
+    )
+    tdir = os.path.expanduser("~/tmp")
+    os.makedirs(tdir, exist_ok=True)
+    mp = os.path.join(tdir, "WARP_Multi_Auto_v10.4.yaml")
+    with open(mp, "w", encoding="utf-8") as mf:
+        mf.write(multi_yaml)
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg")]])
+    cap = f"🔀 <b>Мульти-профиль All-in-One (v10.4)</b>\n• Серверов: <b>{len(names)} шт.</b> (QUIC I1 + AWG 1.5)\n• Авто-балансировка <code>url-test</code> каждые 60 сек."
+    await cb.message.answer_document(BufferedInputFile(open(mp, "rb").read(), filename=os.path.basename(mp)), caption=cap, parse_mode="HTML", reply_markup=kb)
+    with suppress(Exception):
+        os.remove(mp)
+
+@dp.callback_query(F.data == "srv104_backup")
+async def cb_srv104_backup(cb: CallbackQuery):
+    await safe_answer(cb, "☁️ Формирую бэкап базы...")
+    if not os.path.exists(DB_FILE):
+        await safe_answer(cb, "⚠️ База не найдена", show_alert=True)
+        return
+    tdir = os.path.expanduser("~/tmp")
+    os.makedirs(tdir, exist_ok=True)
+    sp = os.path.join(tdir, f"warp_bot_db_{datetime.now().strftime('%Y%m%d_%H%M%S')}.sqlite3")
+    shutil.copy2(DB_FILE, sp)
+    db = await load_db()
+    cap = f"☁️ <b>Бэкап базы Warp-Бот 10.4</b>\n• Ключей: <b>{len(db.get('configs', []))}</b>\n• Размер: <b>{os.path.getsize(sp)/1024:.1f} КБ</b>"
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg")]])
+    await cb.message.answer_document(BufferedInputFile(open(sp, "rb").read(), filename=os.path.basename(sp)), caption=cap, parse_mode="HTML", reply_markup=kb)
+    with suppress(Exception):
+        os.remove(sp)
+
+@dp.callback_query(F.data == "srv104_widgets")
+async def cb_srv104_widgets(cb: CallbackQuery):
+    await safe_answer(cb)
+    sdir = os.path.expanduser("~/.shortcuts")
+    os.makedirs(sdir, exist_ok=True)
+    for fn, body in {
+        "🔄 Перезапуск Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\necho '🚀 Автозапуск Warp-Бот 10.4 (фон)...'\npkill -9 -f warp_bot; sleep 1; nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &\ntermux-toast 'Warp-Бот 10.4 перезапущен!'\n",
         "📊 Статус Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\nif pgrep -f warp_bot >/dev/null; then termux-toast 'Warp-Бот 10.4: РАБОТАЕТ'; else termux-toast 'Warp-Бот: ОСТАНОВЛЕН'; fi\n",
         "📋 Логи Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\ntail -n 30 ~/warp_bot.log\nread -p 'Enter...'\n",
     }.items():
