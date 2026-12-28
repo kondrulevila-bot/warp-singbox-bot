@@ -5643,7 +5643,7 @@ async def cb_srv103_audit(cb: CallbackQuery):
     await safe_answer(cb)
     def _get_rows():
         try:
-            return [dict(r) for r in _get_conn().execute("SELECT ts, user_id, action, target, detail FROM audit ORDER BY id DESC LIMIT 20").fetchall()]
+            return [dict(r) for r in _get_conn().execute("SELECT ts, user_id, action, target, details FROM audit ORDER BY id DESC LIMIT 20").fetchall()]
         except Exception:
             return []
     rows = await asyncio.to_thread(_get_rows)
@@ -5652,7 +5652,7 @@ async def cb_srv103_audit(cb: CallbackQuery):
     else:
         lines = ["📜 <b>Audit log (последние 20):</b>\n"]
         for r in rows:
-            lines.append(f"• <code>{sanitize_html(str(r.get('ts', '')))}</code> | <b>{sanitize_html(str(r.get('action', '')))}</b> | {sanitize_html(str(r.get('detail', ''))[:60])}")
+            lines.append(f"• <code>{sanitize_html(str(r.get('ts', '')))}</code> | <b>{sanitize_html(str(r.get('action', '')))}</b> | {sanitize_html(str(r.get('details', ''))[:60])}")
         txt = "\n".join(lines)
     await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
 
