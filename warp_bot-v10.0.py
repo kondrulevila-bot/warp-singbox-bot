@@ -5720,7 +5720,7 @@ async def cb_srv104_multi(cb: CallbackQuery):
                         in_sub = s.endswith(":")
                 proxies_blocks.append("\n".join(fixed))
     n_list = "\n".join([f"      - {n}" for n in names])
-    u_chk = "".join(["http", chr(58), chr(47), chr(47), "https://gstatic.com", chr(47), "generate_204"])
+    u_chk = "http://cp.cloudflare.com/generate_204"
     multi_yaml = (
         "mixed-port: 10808\nallow-lan: false\nmode: rule\nlog-level: warning\n"
         "proxies:\n" + "\n".join(proxies_blocks) + "\n\n"
