@@ -24,6 +24,7 @@ if ! command -v xray >/dev/null 2>&1; then
 fi
 
 echo "=== Установка Python-библиотек ==="
+pip install --no-cache-dir setuptools wheel
 CARGO_BUILD_TARGET="$(rustc -vV | sed -n "s|host: ||p")" pip install --no-cache-dir --no-build-isolation aiogram aiohttp aiohttp-socks qrcode pyyaml
 
 echo "=== Клонирование репозитория v10.5 ==="
