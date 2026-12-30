@@ -6478,7 +6478,7 @@ async def _handle_sub_request(request: web.Request) -> web.Response:
     if fmt in ("clash_multi", "multi"):
         return web.Response(text=_build_clash_multi_yaml(configs), content_type="text/yaml", charset="utf-8")
     headers = {
-        "Profile-Title": "WARP-Bot 10.0 Local",
+        "Profile-Title": "WARP-Bot 10.5 Local",
         "Profile-Update-Interval": "6",
         "Content-Disposition": "inline; filename=warp_sub.txt",
     }
@@ -6795,7 +6795,7 @@ async def cmd_sub(message: Message):
     sb_url = f"{base_url}?format=singbox"
     sb_smart_url = f"{base_url}?format=singbox&mode=urltest&split=ru"
     text = (
-        f"🔗 <b>Локальная подписка (v10.0)</b>\n\n"
+        f"🔗 <b>Локальная подписка (v10.5)</b>\n\n"
         f"📱 <b>Базовая (URI / Base64):</b>\n<code>{base_url}</code>\n\n"
         f"⚡️ <b>JSON для Xray (v2rayNG):</b>\n<code>{base_url}?format=xray</code>\n\n📦 <b>JSON для sing-box (ручной выбор):</b>\n<code>{sb_url}</code>\n\n"
         f"🧠 <b>Smart sing-box (автовыбор пинга + RU напрямую):</b>\n<code>{sb_smart_url}</code>\n\n"
