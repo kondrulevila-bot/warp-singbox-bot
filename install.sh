@@ -1,16 +1,27 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -e
 
-echo "=== Установка Warp-Бота для Termux ==="
-pkg update -y && pkg upgrade -y
-pkg install -y python openssl xray sing-box curl git
+echo "=== Установка Warp-Бота v10.5 для Termux ==="
+export DEBIAN_FRONTEND=noninteractive
+pkg update -y
+pkg upgrade -y -o Dpkg::Options::="--force-confold"
+pkg install -y tur-repo || true
+pkg update -y
+pkg install -y python openssl curl git wireguard-tools python-pillow termux-api
+pkg install -y xray sing-box || echo "⚠️ xray/sing-box из pkg недоступны, проверьте зеркало Termux"
 
 echo "=== Установка Python-библиотек ==="
 pip install --upgrade pip
-pip install aiogram aiohttp aiohttp-socks qrcode pillow matplotlib pyyaml
+pip install --no-cache-dir aiogram aiohttp aiohttp-socks qrcode pyyaml
 
-echo "=== Скачивание актуальной версии бота ==="
-curl -fsSL "https://raw.githubusercontent.com/kondrulevila-bot/warp-singbox-bot/main/warp_bot-v10.0.py" -o ~/warp_bot.py
+echo "=== Клонирование репозитория v10.5 ==="
+if [ -d ~/repo/.git ]; then
+    git -C ~/repo pull --ff-only || true
+else
+    rm -rf ~/repo
+    git clone https://github.com ~/repo
+fi
+ln -sf ~/repo/warp_bot-v10.0.py ~/warp_bot-v10.0.py
 
 if [ ! -f ~/bot_token.txt ]; then
     read -p "Вставьте токен бота от @BotFather: " BOT_T
@@ -22,16 +33,47 @@ if [ ! -f ~/admin_ids.txt ]; then
     echo "$ADM_ID" > ~/admin_ids.txt
 fi
 
-if ! grep -q "warp_bot.py" ~/.bashrc 2>/dev/null; then
-    cat << 'AUTO' >> ~/.bashrc
+mkdir -p ~/.shortcuts
+cat << 'SC1' > ~/.shortcuts/"🔄 Перезапуск Warp-Бота.sh"
+#!/data/data/com.termux/files/usr/bin/bash
+echo "🚀 Автозапуск Warp-Бот 10.5 (фон)..."
+pkill -9 -f warp_bot 2>/dev/null || true
+sleep 1
+nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &
+termux-toast "Warp-Бот 10.5 перезапущен!" 2>/dev/null || true
+SC1
 
-if ! pgrep -f "warp_bot.py" > /dev/null; then
-    nohup python3 ~/warp_bot.py > ~/warp_bot.log 2>&1 &
+cat << 'SC2' > ~/.shortcuts/"📊 Статус Warp-Бота.sh"
+#!/data/data/com.termux/files/usr/bin/bash
+if pgrep -f warp_bot >/dev/null; then
+    echo "✅ Warp-Бот 10.5: РАБОТАЕТ"
+    termux-toast "Warp-Бот 10.5: РАБОТАЕТ" 2>/dev/null || true
+else
+    echo "❌ Warp-Бот: ОСТАНОВЛЕН"
+    termux-toast "Warp-Бот: ОСТАНОВЛЕН" 2>/dev/null || true
+fi
+SC2
+
+cat << 'SC3' > ~/.shortcuts/"📋 Логи Warp-Бота.sh"
+#!/data/data/com.termux/files/usr/bin/bash
+tail -n 30 ~/warp_bot.log
+read -p "Нажмите Enter..."
+SC3
+chmod +x ~/.shortcuts/*.sh
+
+if ! grep -q "warp_bot-v10.0.py" ~/.bashrc 2>/dev/null; then
+    cat << 'AUTO' >> ~/.bashrc
+if ! pgrep -f "warp_bot-v10.0.py" > /dev/null; then
+    echo "🚀 Автозапуск Warp-Бот 10.5 (фон)..."
+    termux-wake-lock 2>/dev/null || true
+    nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &
 fi
 AUTO
 fi
 
-pkill -f "warp_bot" 2>/dev/null || true
-nohup python3 ~/warp_bot.py > ~/warp_bot.log 2>&1 &
+pkill -9 -f warp_bot 2>/dev/null || true
+sleep 1
+termux-wake-lock 2>/dev/null || true
+nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &
 
-echo "=== Готово! Бот запущен. Откройте его в Telegram и нажмите /start ==="
+echo "=== Готово! Warp-Бот 10.5 запущен в фоне. Откройте Telegram и нажмите /start ==="
