@@ -25,7 +25,8 @@ fi
 
 echo "=== Установка Python-библиотек ==="
 pip install --no-cache-dir setuptools wheel maturin
-CARGO_BUILD_TARGET="$(rustc -vV | sed -n "s|host: ||p")" pip install --no-cache-dir --no-build-isolation aiogram aiohttp aiohttp-socks qrcode pyyaml
+CARGO_BUILD_JOBS=2 CARGO_BUILD_TARGET="$(rustc -vV | sed -n "s|host: ||p")" pip install --no-cache-dir --no-build-isolation aiogram aiohttp aiohttp-socks qrcode pyyaml
+rm -rf ~/.cargo/registry/cache ~/.cargo/git/db 2>/dev/null || true
 
 echo "=== Клонирование репозитория v10.5 ==="
 if [ -d ~/repo/.git ]; then
@@ -36,13 +37,21 @@ else
 fi
 ln -sf ~/repo/warp_bot-v10.0.py ~/warp_bot-v10.0.py
 
-if [ ! -f ~/bot_token.txt ]; then
-    read -p "Вставьте токен бота от @BotFather: " BOT_T < /dev/tty
+if [ ! -s ~/bot_token.txt ]; then
+    BOT_T=""
+    while [ -z "$BOT_T" ]; do
+        read -p "Вставьте токен бота от @BotFather: " BOT_T < /dev/tty
+        BOT_T=$(echo "$BOT_T" | tr -d '[:space:]')
+    done
     echo "$BOT_T" > ~/bot_token.txt
 fi
 
-if [ ! -f ~/admin_ids.txt ]; then
-    read -p "Введите ваш цифровой Telegram ID (узнать в @userinfobot): " ADM_ID < /dev/tty
+if [ ! -s ~/admin_ids.txt ]; then
+    ADM_ID=""
+    while [ -z "$ADM_ID" ]; do
+        read -p "Введите ваш цифровой Telegram ID (узнать в @userinfobot): " ADM_ID < /dev/tty
+        ADM_ID=$(echo "$ADM_ID" | tr -d '[:space:]')
+    done
     echo "$ADM_ID" > ~/admin_ids.txt
 fi
 
@@ -83,6 +92,9 @@ if ! pgrep -f "warp_bot-v10.0.py" > /dev/null; then
 else
     echo "✅ Warp-Бот 10.5 уже запущен и работает в фоне!"
 fi
+alias bot-log="tail -f ~/warp_bot.log"
+alias bot-restart="pkill -9 -f warp_bot 2>/dev/null; sleep 1; nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 & echo '🔄 Перезапущен!'"
+alias bot-status="pgrep -af warp_bot || echo '❌ Остановлен'"
 AUTO
 fi
 grep -q ".bashrc" ~/.profile 2>/dev/null || echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/.profile
