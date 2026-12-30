@@ -7,7 +7,7 @@ pkg update -y
 pkg upgrade -y -o Dpkg::Options::="--force-confold"
 pkg install -y tur-repo || true
 pkg update -y || true
-pkg install -y python python-pip rust binutils clang make openssl curl unzip git wireguard-tools python-pillow termux-api
+pkg install -y python python-pip rust maturin binutils clang make openssl curl unzip git wireguard-tools python-pillow termux-api
 pkg install -y sing-box || true
 pkg install -y xray || true
 
@@ -24,7 +24,7 @@ if ! command -v xray >/dev/null 2>&1; then
 fi
 
 echo "=== Установка Python-библиотек ==="
-CARGO_BUILD_TARGET="$(rustc -vV | sed -n "s|host: ||p")" pip install --no-cache-dir aiogram aiohttp aiohttp-socks qrcode pyyaml
+CARGO_BUILD_TARGET="$(rustc -vV | sed -n "s|host: ||p")" pip install --no-cache-dir --no-build-isolation aiogram aiohttp aiohttp-socks qrcode pyyaml
 
 echo "=== Клонирование репозитория v10.5 ==="
 if [ -d ~/repo/.git ]; then
