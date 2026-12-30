@@ -19,7 +19,7 @@ if [ -d ~/repo/.git ]; then
     git -C ~/repo pull --ff-only || true
 else
     rm -rf ~/repo
-    git clone https:https://github.com ~/repo
+    git clone https://github.com/kondrulevila-bot/warp-singbox-bot.git ~/repo
 fi
 ln -sf ~/repo/warp_bot-v10.0.py ~/warp_bot-v10.0.py
 
