@@ -7,7 +7,7 @@ pkg update -y
 pkg upgrade -y -o Dpkg::Options::="--force-confold"
 pkg install -y tur-repo || true
 pkg update -y || true
-pkg install -y python python-pip openssl curl unzip git wireguard-tools python-pillow termux-api
+pkg install -y python python-pip python-pydantic python-aiohttp python-yaml python-qrcode openssl curl unzip git wireguard-tools python-pillow termux-api
 pkg install -y sing-box || true
 pkg install -y xray || true
 
@@ -17,7 +17,7 @@ if ! command -v xray >/dev/null 2>&1; then
     ARCH=$(uname -m)
     X_ZIP="Xray-android-arm64-v8a.zip"
     [[ "$ARCH" == "armv7l" || "$ARCH" == "armv8l" ]] && X_ZIP="Xray-android-arm32-v7a.zip"
-    curl -fsSL "https://github.com{X_ZIP}" -o ~/xray.zip && \
+    curl -fsSL "https:https://github.com{X_ZIP}" -o ~/xray.zip && \
     unzip -oq ~/xray.zip xray -d "$PREFIX/bin/" && \
     chmod +x "$PREFIX/bin/xray" && \
     rm -f ~/xray.zip || echo "⚠️ Не удалось скачать xray, работа продолжится через sing-box"
