@@ -83,6 +83,7 @@ if ! pgrep -f "warp_bot-v10.0.py" > /dev/null; then
 fi
 AUTO
 fi
+grep -q ".bashrc" ~/.profile 2>/dev/null || echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/.profile
 
 pkill -9 -f warp_bot 2>/dev/null || true
 sleep 1
