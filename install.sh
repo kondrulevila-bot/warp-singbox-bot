@@ -37,12 +37,12 @@ fi
 ln -sf ~/repo/warp_bot-v10.0.py ~/warp_bot-v10.0.py
 
 if [ ! -f ~/bot_token.txt ]; then
-    read -p "Вставьте токен бота от @BotFather: " BOT_T
+    read -p "Вставьте токен бота от @BotFather: " BOT_T < /dev/tty
     echo "$BOT_T" > ~/bot_token.txt
 fi
 
 if [ ! -f ~/admin_ids.txt ]; then
-    read -p "Введите ваш цифровой Telegram ID (узнать в @userinfobot): " ADM_ID
+    read -p "Введите ваш цифровой Telegram ID (узнать в @userinfobot): " ADM_ID < /dev/tty
     echo "$ADM_ID" > ~/admin_ids.txt
 fi
 
