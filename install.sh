@@ -7,7 +7,7 @@ pkg update -y
 pkg upgrade -y -o Dpkg::Options::="--force-confold"
 pkg install -y tur-repo || true
 pkg update -y || true
-pkg install -y python python-pip rust maturin binutils clang make openssl curl unzip git wireguard-tools python-pillow termux-api
+pkg install -y python python-pip rust maturin binutils clang make openssl openssl-tool curl unzip git wireguard-tools python-pillow termux-api
 pkg install -y sing-box || true
 pkg install -y xray || true
 
