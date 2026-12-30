@@ -17,7 +17,7 @@ if ! command -v xray >/dev/null 2>&1; then
     ARCH=$(uname -m)
     X_ZIP="Xray-android-arm64-v8a.zip"
     [[ "$ARCH" == "armv7l" || "$ARCH" == "armv8l" ]] && X_ZIP="Xray-android-arm32-v7a.zip"
-    curl -fsSL "https:https://github.com{X_ZIP}" -o ~/xray.zip && \
+    curl -fsSL "https://github.com/XTLS/Xray-core/releases/latest/download/${X_ZIP}" -o ~/xray.zip && \
     unzip -oq ~/xray.zip xray -d "$PREFIX/bin/" && \
     chmod +x "$PREFIX/bin/xray" && \
     rm -f ~/xray.zip || echo "⚠️ Не удалось скачать xray, работа продолжится через sing-box"
