@@ -80,6 +80,8 @@ if ! pgrep -f "warp_bot-v10.0.py" > /dev/null; then
     echo "🚀 Автозапуск Warp-Бот 10.5 (фон)..."
     termux-wake-lock 2>/dev/null || true
     nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &
+else
+    echo "✅ Warp-Бот 10.5 уже запущен и работает в фоне!"
 fi
 AUTO
 fi
