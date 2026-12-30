@@ -113,7 +113,7 @@ LANG = "ru"
 TEXTS = {
     "ru": {
         "menu": "Главное меню:",
-        "start": "👋 <b>Warp-Бот 10.4 (SQLite & sing-box)</b>\n"
+        "start": "👋 <b>Warp-Бот 10.5 (SQLite & sing-box)</b>\n"
                  "• Конфиги и статистика в SQLite\n"
                  "• Автопинг и автообновление\n"
                  "• Умный сканер Cloudflare\n"
@@ -147,7 +147,7 @@ TEXTS = {
     },
     "en": {
         "menu": "Main menu:",
-        "start": "👋 <b>Warp-Bot 10.4 (SQLite & sing-box)</b>\n"
+        "start": "👋 <b>Warp-Bot 10.5 (SQLite & sing-box)</b>\n"
                  "• Configs & stats\n• Auto-ping & auto-refresh\n"
                  "• Smart scanner\n• Diagnostics & monitoring\n"
                  "• Profiles (Mobile, Wi-Fi, DPI)\n\nℹ️ /help — commands",
@@ -3321,7 +3321,7 @@ def get_main_menu(lang: str = "ru") -> InlineKeyboardMarkup:
              InlineKeyboardButton(text="📊 Stats & Backup", callback_data="menu_stats")],
             [InlineKeyboardButton(text="⏰ Scheduled auto-ping", callback_data="autoping_menu"),
              InlineKeyboardButton(text="🌐 Language (RU/EN)", callback_data="lang_toggle")],
-            [InlineKeyboardButton(text="🛠 Service & Tools v10.4", callback_data="srv103_menu")],
+            [InlineKeyboardButton(text="🛠 Service & Tools v10.5", callback_data="srv103_menu")],
         ])
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🚀 Сгенерировать конфиг", callback_data="menu_gen")],
@@ -3333,7 +3333,7 @@ def get_main_menu(lang: str = "ru") -> InlineKeyboardMarkup:
          InlineKeyboardButton(text="📊 Статистика и Бэкап", callback_data="menu_stats")],
         [InlineKeyboardButton(text="⏰ Автопинг по расписанию", callback_data="autoping_menu"),
          InlineKeyboardButton(text="🌐 Язык (RU/EN)", callback_data="lang_toggle")],
-        [InlineKeyboardButton(text="🛠 Сервис и фичи v10.4", callback_data="srv103_menu")],
+        [InlineKeyboardButton(text="🛠 Сервис и фичи v10.5", callback_data="srv103_menu")],
     ])
 
 
@@ -5516,6 +5516,8 @@ async def _srv103_kb() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text=heal_txt, callback_data="srv103_heal_toggle")],
         [InlineKeyboardButton(text="⚡ Проверить и вылечить IP сейчас", callback_data="srv103_heal_now")],
         [InlineKeyboardButton(text="🎛 Пресеты AWG 1.5 (QUIC)", callback_data="srv103_presets")],
+        [InlineKeyboardButton(text="⛓ Double WARP (Каскад)", callback_data="srv105_double"),
+         InlineKeyboardButton(text="🧬 Уникальные QUIC I1", callback_data="srv105_quic")],
         [InlineKeyboardButton(text="🔗 Локальная подписка", callback_data="srv103_sub")],
         [InlineKeyboardButton(text="📜 Журнал (Audit)", callback_data="srv103_audit"),
          InlineKeyboardButton(text="♻️ Откат .bak", callback_data="srv103_restore")],
@@ -5622,7 +5624,7 @@ async def cb_srv104_backup(cb: CallbackQuery):
     sp = os.path.join(tdir, f"warp_bot_db_{datetime.now().strftime('%Y%m%d_%H%M%S')}.sqlite3")
     shutil.copy2(DB_FILE, sp)
     db = await load_db()
-    cap = f"☁️ <b>Бэкап базы Warp-Бот 10.4</b>\n• Ключей: <b>{len(db.get('configs', []))}</b>\n• Размер: <b>{os.path.getsize(sp)/1024:.1f} КБ</b>"
+    cap = f"☁️ <b>Бэкап базы Warp-Бот 10.5</b>\n• Ключей: <b>{len(db.get('configs', []))}</b>\n• Размер: <b>{os.path.getsize(sp)/1024:.1f} КБ</b>"
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg")]])
     await cb.message.answer_document(BufferedInputFile(open(sp, "rb").read(), filename=os.path.basename(sp)), caption=cap, parse_mode="HTML", reply_markup=kb)
     with suppress(Exception):
@@ -5634,8 +5636,8 @@ async def cb_srv104_widgets(cb: CallbackQuery):
     sdir = os.path.expanduser("~/.shortcuts")
     os.makedirs(sdir, exist_ok=True)
     for fn, body in {
-        "🔄 Перезапуск Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\necho '🚀 Автозапуск Warp-Бот 10.4 (фон)...'\npkill -9 -f warp_bot; sleep 1; nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &\ntermux-toast 'Warp-Бот 10.4 перезапущен!'\n",
-        "📊 Статус Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\nif pgrep -f warp_bot >/dev/null; then termux-toast 'Warp-Бот 10.4: РАБОТАЕТ'; else termux-toast 'Warp-Бот: ОСТАНОВЛЕН'; fi\n",
+        "🔄 Перезапуск Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\necho '🚀 Автозапуск Warp-Бот 10.5 (фон)...'\npkill -9 -f warp_bot; sleep 1; nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &\ntermux-toast 'Warp-Бот 10.5 перезапущен!'\n",
+        "📊 Статус Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\nif pgrep -f warp_bot >/dev/null; then termux-toast 'Warp-Бот 10.5: РАБОТАЕТ'; else termux-toast 'Warp-Бот: ОСТАНОВЛЕН'; fi\n",
         "📋 Логи Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\ntail -n 30 ~/warp_bot.log\nread -p 'Enter...'\n",
     }.items():
         fp = os.path.join(sdir, fn)
@@ -5685,6 +5687,52 @@ async def cb_srv104_opt(cb: CallbackQuery):
         lines.append(f"• <b>{sanitize_html(c.get('name', f'CFG_{i+1}'))}</b>: <code>{old_ep}</code> ➡️ <code>{best_ep}</code> (<b>{best_ms:.0f} мс</b>)")
     await save_db(db)
     await safe_ui_update(cb.message, "\n".join(lines), parse_mode="HTML", reply_markup=await _srv103_kb())
+
+
+def _build_clash_multi_yaml(cfgs: list) -> str:
+    proxies_blocks, names = [], []
+    for i, c in enumerate(cfgs):
+        nm = f"{c.get('name', 'WARP')}_{i+1}"
+        names.append(nm)
+        yml = conf_to_clash_yaml(c["content"], name=nm)
+        p_idx, g_idx = yml.find("proxies:"), yml.find("proxy-groups:")
+        if p_idx != -1 and g_idx != -1:
+            raw_p = yml[p_idx + len("proxies:"):g_idx].strip()
+            p_lines = [ln.rstrip() for ln in raw_p.splitlines() if ln.strip()]
+            if p_lines:
+                first = p_lines[0].lstrip()
+                if not first.startswith("- "):
+                    first = "- " + first
+                fixed = ["  " + first]
+                in_sub = False
+                for ln in p_lines[1:]:
+                    s = ln.lstrip()
+                    if s.startswith("- "):
+                        fixed.append("    " + s)
+                    elif in_sub and ":" in s and not s.startswith(("type:", "server:", "port:", "ip:", "private-key:", "public-key:", "udp:", "mtu:", "persistent-keepalive:", "dns:", "amnezia-wg-option:")):
+                        fixed.append("      " + s)
+                    else:
+                        fixed.append("    " + s)
+                        in_sub = s.endswith(":")
+                proxies_blocks.append("\n".join(fixed))
+    n_list = "\n".join([f"      - {n}" for n in names])
+    u_chk = "http://cp.cloudflare.com/generate_204"
+    return (
+        "mixed-port: 10808\nallow-lan: false\nmode: rule\nlog-level: warning\n"
+        "proxies:\n" + "\n".join(proxies_blocks) + "\n\n"
+        "proxy-groups:\n"
+        "  - name: 🚀 WARP-Auto (urltest)\n"
+        "    type: url-test\n"
+        f"    url: {u_chk}\n"
+        "    interval: 60\n"
+        "    tolerance: 50\n"
+        "    proxies:\n" + n_list + "\n"
+        "  - name: 🎯 Ручной выбор\n"
+        "    type: select\n"
+        "    proxies:\n"
+        "      - 🚀 WARP-Auto (urltest)\n" + n_list + "\n\n"
+        "rules:\n  - MATCH,🎯 Ручной выбор\n"
+    )
 
 @dp.callback_query(F.data == "srv104_multi")
 async def cb_srv104_multi(cb: CallbackQuery):
@@ -5739,11 +5787,11 @@ async def cb_srv104_multi(cb: CallbackQuery):
     )
     tdir = os.path.expanduser("~/tmp")
     os.makedirs(tdir, exist_ok=True)
-    mp = os.path.join(tdir, "WARP_Multi_Auto_v10.4.yaml")
+    mp = os.path.join(tdir, "WARP_Multi_Auto_v10.5.yaml")
     with open(mp, "w", encoding="utf-8") as mf:
         mf.write(multi_yaml)
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg")]])
-    cap = f"🔀 <b>Мульти-профиль All-in-One (v10.4)</b>\n• Серверов: <b>{len(names)} шт.</b> (QUIC I1 + AWG 1.5)\n• Авто-балансировка <code>url-test</code> каждые 60 сек."
+    cap = f"🔀 <b>Мульти-профиль All-in-One (v10.5)</b>\n• Серверов: <b>{len(names)} шт.</b> (QUIC I1 + AWG 1.5)\n• Авто-балансировка <code>url-test</code> каждые 60 сек."
     await cb.message.answer_document(BufferedInputFile(open(mp, "rb").read(), filename=os.path.basename(mp)), caption=cap, parse_mode="HTML", reply_markup=kb)
     with suppress(Exception):
         os.remove(mp)
@@ -5759,7 +5807,7 @@ async def cb_srv104_backup(cb: CallbackQuery):
     sp = os.path.join(tdir, f"warp_bot_db_{datetime.now().strftime('%Y%m%d_%H%M%S')}.sqlite3")
     shutil.copy2(DB_FILE, sp)
     db = await load_db()
-    cap = f"☁️ <b>Бэкап базы Warp-Бот 10.4</b>\n• Ключей: <b>{len(db.get('configs', []))}</b>\n• Размер: <b>{os.path.getsize(sp)/1024:.1f} КБ</b>"
+    cap = f"☁️ <b>Бэкап базы Warp-Бот 10.5</b>\n• Ключей: <b>{len(db.get('configs', []))}</b>\n• Размер: <b>{os.path.getsize(sp)/1024:.1f} КБ</b>"
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg")]])
     await cb.message.answer_document(BufferedInputFile(open(sp, "rb").read(), filename=os.path.basename(sp)), caption=cap, parse_mode="HTML", reply_markup=kb)
     with suppress(Exception):
@@ -5771,8 +5819,8 @@ async def cb_srv104_widgets(cb: CallbackQuery):
     sdir = os.path.expanduser("~/.shortcuts")
     os.makedirs(sdir, exist_ok=True)
     for fn, body in {
-        "🔄 Перезапуск Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\necho '🚀 Автозапуск Warp-Бот 10.4 (фон)...'\npkill -9 -f warp_bot; sleep 1; nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &\ntermux-toast 'Warp-Бот 10.4 перезапущен!'\n",
-        "📊 Статус Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\nif pgrep -f warp_bot >/dev/null; then termux-toast 'Warp-Бот 10.4: РАБОТАЕТ'; else termux-toast 'Warp-Бот: ОСТАНОВЛЕН'; fi\n",
+        "🔄 Перезапуск Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\necho '🚀 Автозапуск Warp-Бот 10.5 (фон)...'\npkill -9 -f warp_bot; sleep 1; nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &\ntermux-toast 'Warp-Бот 10.5 перезапущен!'\n",
+        "📊 Статус Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\nif pgrep -f warp_bot >/dev/null; then termux-toast 'Warp-Бот 10.5: РАБОТАЕТ'; else termux-toast 'Warp-Бот: ОСТАНОВЛЕН'; fi\n",
         "📋 Логи Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\ntail -n 30 ~/warp_bot.log\nread -p 'Enter...'\n",
     }.items():
         fp = os.path.join(sdir, fn)
@@ -5859,19 +5907,109 @@ async def cb_srv104_multi(cb: CallbackQuery):
     )
     tdir = os.path.expanduser("~/tmp")
     os.makedirs(tdir, exist_ok=True)
-    mp = os.path.join(tdir, "WARP_Multi_Auto_v10.4.yaml")
+    mp = os.path.join(tdir, "WARP_Multi_Auto_v10.5.yaml")
     with open(mp, "w", encoding="utf-8") as mf:
         mf.write(multi_yaml)
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg")]])
-    cap = f"🔀 <b>Мульти-профиль All-in-One (v10.4)</b>\n• Серверов: <b>{len(names)} шт.</b> (QUIC I1 + AWG 1.5)\n• Авто-балансировка <code>url-test</code> каждые 60 сек."
+    cap = f"🔀 <b>Мульти-профиль All-in-One (v10.5)</b>\n• Серверов: <b>{len(names)} шт.</b> (QUIC I1 + AWG 1.5)\n• Авто-балансировка <code>url-test</code> каждые 60 сек."
     await cb.message.answer_document(BufferedInputFile(open(mp, "rb").read(), filename=os.path.basename(mp)), caption=cap, parse_mode="HTML", reply_markup=kb)
     with suppress(Exception):
         os.remove(mp)
 
+
+@dp.callback_query(F.data == "srv105_quic")
+async def cb_srv105_quic(cb: CallbackQuery):
+    import random as _rnd
+    db = await load_db()
+    cfgs = db.get("configs", [])
+    if not cfgs:
+        await safe_answer(cb, "⚠️ В базе нет конфигов", show_alert=True)
+        return
+    base_q = _AWG_PRESETS_103["mob"][4]
+    for c in cfgs:
+        jc = _rnd.randint(8, 15)
+        jmin = _rnd.randint(80, 140)
+        jmax = _rnd.randint(900, 1200)
+        lines = [ln for ln in c["content"].splitlines() if not re.match(r"^(Jc|Jmin|Jmax|S1|S2|H1|H2|H3|H4|I1)\s*=", ln.strip())]
+        out = []
+        for ln in lines:
+            out.append(ln)
+            if ln.strip() == "[Interface]":
+                out.extend([f"Jc = {jc}", f"Jmin = {jmin}", f"Jmax = {jmax}", "S1 = 0", "S2 = 0", "H1 = 1", "H2 = 2", "H3 = 3", "H4 = 4", f"I1 = <b 0x{base_q}>"])
+        c["content"] = "\n".join(out)
+    await save_db(db)
+    await safe_answer(cb, f"🧬 Уникальные профили QUIC + Jc готовы ({len(cfgs)} шт.)!", show_alert=True)
+    txt = f"🧬 <b>Адаптивная защита Anti-DPI (v10.5) активирована!</b>\n• Валидный <code>QUIC Initial</code> + уникальные интервалы <code>Jc/Jmin/Jmax</code> применены ко всем <b>{len(cfgs)} ключам</b>."
+    await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
+
+@dp.callback_query(F.data == "srv105_double")
+async def cb_srv105_double(cb: CallbackQuery):
+    await safe_answer(cb, "⛓ Собираю каскад Double WARP...")
+    db = await load_db()
+    cfgs = db.get("configs", [])
+    if len(cfgs) < 2:
+        await safe_answer(cb, "⚠️ Нужно минимум 2 ключа в базе", show_alert=True)
+        return
+    c1, c2 = cfgs[0], cfgs[1]
+    n1, n2 = f"Entry_{c1.get('name', 'WARP1')}", f"Exit_{c2.get('name', 'WARP2')}"
+    def _ext(yml_str: str) -> str:
+        p_i, g_i = yml_str.find("proxies:"), yml_str.find("proxy-groups:")
+        lns = [ln.rstrip() for ln in yml_str[p_i + 8:g_i].strip().splitlines() if ln.strip()]
+        first = lns[0].lstrip()
+        if not first.startswith("- "):
+            first = "- " + first
+        res, in_s = ["  " + first], False
+        for ln in lns[1:]:
+            s = ln.lstrip()
+            if s.startswith("- "):
+                res.append("    " + s)
+            elif in_s and ":" in s and not s.startswith(("type:", "server:", "port:", "ip:", "private-key:", "public-key:", "udp:", "mtu:", "persistent-keepalive:", "dns:", "amnezia-wg-option:")):
+                res.append("      " + s)
+            else:
+                res.append("    " + s)
+                in_s = s.endswith(":")
+        return "\n".join(res)
+    b1 = _ext(conf_to_clash_yaml(c1["content"], name=n1))
+    b2 = _ext(conf_to_clash_yaml(c2["content"], name=n2)) + f"\n    dialer-proxy: {n1}"
+    chain_yaml = (
+        f"mixed-port: 10808\nallow-lan: false\nmode: rule\nlog-level: warning\nproxies:\n{b1}\n{b2}\n\n"
+        f"proxy-groups:\n  - name: ⛓ Double-WARP (Каскад)\n    type: select\n    proxies:\n      - {n2}\n      - {n1}\n\nrules:\n  - MATCH,⛓ Double-WARP (Каскад)\n"
+    )
+    tdir = os.path.expanduser("~/tmp")
+    os.makedirs(tdir, exist_ok=True)
+    cp = os.path.join(tdir, "WARP_Double_Chain_v10.5.yaml")
+    with open(cp, "w", encoding="utf-8") as cf:
+        cf.write(chain_yaml)
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg")]])
+    cap = f"⛓ <b>Каскадный профиль Double WARP (v10.5)</b>\n• Вход: <b>{sanitize_html(n1)}</b> ➡️ Выход: <b>{sanitize_html(n2)}</b>\n<i>Откройте в Prizrak-Box.</i>"
+    await cb.message.answer_document(BufferedInputFile(open(cp, "rb").read(), filename=os.path.basename(cp)), caption=cap, parse_mode="HTML", reply_markup=kb)
+    with suppress(Exception):
+        os.remove(cp)
+    try:
+        x1 = conf_to_xray_json(c1["content"])
+        x2 = conf_to_xray_json(c2["content"])
+        ob1 = dict(x1["outbounds"][0])
+        ob2 = dict(x2["outbounds"][0])
+        ob1["tag"] = "warp-entry"
+        ob2["tag"] = "warp-exit"
+        ss = dict(ob2.get("streamSettings") or {})
+        so = dict(ss.get("sockopt") or {})
+        so["dialerProxy"] = "warp-entry"
+        ss["sockopt"] = so
+        ob2["streamSettings"] = ss
+        rest_obs = [o for o in x2.get("outbounds", [])[1:] if o.get("tag") not in ("warp-entry", "warp-exit")]
+        x2["outbounds"] = [ob2, ob1] + rest_obs
+        x2["remarks"] = f"Double-WARP ({n1} -> {n2})"
+        x_bytes = json.dumps(x2, ensure_ascii=False, indent=2).encode("utf-8")
+        x_cap = f"⚡ <b>Каскад Double WARP для v2rayNG (Xray JSON)</b>\n• Вход: <b>{sanitize_html(n1)}</b> ➡️ Выход: <b>{sanitize_html(n2)}</b>"
+        await cb.message.answer_document(BufferedInputFile(x_bytes, filename="WARP_Double_Xray_v10.5.json"), caption=x_cap, parse_mode="HTML", reply_markup=kb)
+    except Exception as xe:
+        log.warning("Double Xray build err: %s", xe)
+
 @dp.callback_query(F.data == "srv103_menu")
 async def cb_srv103_menu(cb: CallbackQuery):
     await safe_answer(cb)
-    txt = "🛠 <b>Сервис и инструменты v10.4</b>\n\nВыберите нужный инструмент управления и автоматизации:"
+    txt = "🛠 <b>Сервис и инструменты v10.5</b>\n\nВыберите нужный инструмент управления и автоматизации:"
     await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
 
 @dp.callback_query(F.data == "srv103_close_msg")
@@ -5914,7 +6052,12 @@ async def cb_srv103_audit(cb: CallbackQuery):
     else:
         lines = ["📜 <b>Audit log (последние 20):</b>\n"]
         for r in rows:
-            lines.append(f"• <code>{sanitize_html(str(r.get('ts', '')))}</code> | <b>{sanitize_html(str(r.get('action', '')))}</b> | {sanitize_html(str(r.get('details', ''))[:60])}")
+            raw_ts = str(r.get('ts', ''))
+            try:
+                loc_ts = datetime.fromisoformat(raw_ts).astimezone().strftime("%d.%m %H:%M:%S")
+            except Exception:
+                loc_ts = raw_ts[:19].replace("T", " ")
+            lines.append(f"• <code>{sanitize_html(loc_ts)}</code> | <b>{sanitize_html(str(r.get('action', '')))}</b> | {sanitize_html(str(r.get('details', ''))[:60])}")
         txt = "\n".join(lines)
     await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
 
@@ -6332,6 +6475,8 @@ async def _handle_sub_request(request: web.Request) -> web.Response:
     db = await load_db()
     configs = db.get("configs", [])
     fmt = request.query.get("format", "base64").lower()
+    if fmt in ("clash_multi", "multi"):
+        return web.Response(text=_build_clash_multi_yaml(configs), content_type="text/yaml", charset="utf-8")
     headers = {
         "Profile-Title": "WARP-Bot 10.0 Local",
         "Profile-Update-Interval": "6",
@@ -6471,7 +6616,7 @@ async def _handle_webui_page(request: web.Request) -> web.Response:
 
     html = f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Warp-Бот 10.4 — Web UI</title>
+<title>Warp-Бот 10.5 — Web UI</title>
 <style>
 body {{ font-family: sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }}
 .card {{ background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 14px; }}
@@ -6486,7 +6631,7 @@ th, td {{ text-align: left; padding: 8px 4px; border-bottom: 1px solid #334155; 
 input[type=text] {{ width: 100%; box-sizing: border-box; padding: 9px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; margin-bottom: 8px; }}
 </style></head><body>
 {banner}
-<div class="card"><h1>🚀 Warp-Бот 10.4 — Ultimate Web UI</h1>
+<div class="card"><h1>🚀 Warp-Бот 10.5 — Ultimate Web UI</h1>
 <div>Профилей: <b>{len(configs)}</b> | Всего создано: <b>{db.get('stats', {}).get('total_created', 0)}</b></div></div>
 <div class="card"><h2>⚡ Генерация и подписки</h2>
 <form method="post" action="/panel/{valid_token}/gen" style="display:inline;"><button class="btn" type="submit">➕ Создать WARP</button></form>
@@ -6654,7 +6799,7 @@ async def cmd_sub(message: Message):
         f"📱 <b>Базовая (URI / Base64):</b>\n<code>{base_url}</code>\n\n"
         f"⚡️ <b>JSON для Xray (v2rayNG):</b>\n<code>{base_url}?format=xray</code>\n\n📦 <b>JSON для sing-box (ручной выбор):</b>\n<code>{sb_url}</code>\n\n"
         f"🧠 <b>Smart sing-box (автовыбор пинга + RU напрямую):</b>\n<code>{sb_smart_url}</code>\n\n"
-        f"🌐 <b>Локальная веб-панель (в браузере телефона):</b>\n<code>http://{SUB_HOST}:{SUB_PORT}/panel/{tok}</code>\n\n"
+        f"🔀 <b>Prizrak-Box Multi (urltest):</b>\n<code>http://{SUB_HOST}:{SUB_PORT}/sub/{tok}?format=clash_multi</code>\n\n🌐 <b>Локальная веб-панель (в браузере телефона):</b>\n<code>http://{SUB_HOST}:{SUB_PORT}/panel/{tok}</code>\n\n"
         f"ℹ️ Добавь ссылку подписки в клиент или открой веб-панель в браузере."
     )
     go_url = f"http://{SUB_HOST}:{SUB_PORT}/go/{tok}"
@@ -6695,7 +6840,7 @@ async def main():
 
     try:
         log.info("Бот запущен. Админы: %s", ADMIN_IDS)
-        startup_banner = "🟢 <b>Warp-Бот 10.4 запущен и на связи!</b>" if LANG == "ru" else "🟢 <b>Warp-Bot 10.4 is online!</b>"
+        startup_banner = "🟢 <b>Warp-Бот 10.5 запущен и на связи!</b>" if LANG == "ru" else "🟢 <b>Warp-Bot 10.5 is online!</b>"
         for adm_id in ADMIN_IDS:
             for _attempt in range(15):
                 try:

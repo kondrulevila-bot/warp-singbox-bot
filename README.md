@@ -1,6 +1,6 @@
 # Warp-Бот — личный помощник для стабильного YouTube и Telegram
 
-[![Release](https://img.shields.io/badge/Release-v10.4-blue?style=flat-square)](https://github.com/kondrulevila-bot/warp-singbox-bot/releases) [![Stars](https://img.shields.io/github/stars/kondrulevila-bot/warp-singbox-bot?style=flat-square&color=yellow)](https://github.com/kondrulevila-bot/warp-singbox-bot/stargazers)
+[![Release](https://img.shields.io/badge/Release-v10.5-blue?style=flat-square)](https://github.com/kondrulevila-bot/warp-singbox-bot/releases) [![Stars](https://img.shields.io/github/stars/kondrulevila-bot/warp-singbox-bot?style=flat-square&color=yellow)](https://github.com/kondrulevila-bot/warp-singbox-bot/stargazers)
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Termux%20%7C%20Linux-green)
 ![Protocols](https://img.shields.io/badge/Protocols-AmneziaWG%201.5%20%7C%20WARP%20%7C%20Xray%20%7C%20sing--box-orange)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org)
@@ -13,7 +13,7 @@
 ## Что умеет бот простыми словами
 
 * **Автоматически подбирает рабочие серверы**: сам генерирует ключи Cloudflare WARP и AmneziaWG, проверяет их скорость и удаляет те, которые перестали работать.
-- **Сервис и автоматизация (v10.4):** встроенный монитор здоровья системы и батареи телефона, умное автолечение упавших Endpoint-ов при автопинге (Self-Healing), конструктор пресетов обфускации **AWG 1.5 / QUIC** в 1 клик и автообновление бота с GitHub с созданием резервной копии.
+- **Сервис и автоматизация (v10.5):** встроенный монитор здоровья системы и батареи телефона, умное автолечение упавших Endpoint-ов при автопинге (Self-Healing), конструктор пресетов обфускации **AWG 1.5 / QUIC** в 1 клик и автообновление бота с GitHub с созданием резервной копии.
 - **Чистые профили без лишних правил (гибкая настройка в клиенте):** из конфигов убраны громоздкие вшитые списки доменов и IP, но полностью сохранена обфускация **AmneziaWG 1.5** и **QUIC-приманка (`I1`)** для обхода DPI/ТСПУ. В **v2rayNG** и **Prizrak-Box** вы сами настраиваете маршрутизацию, доменную стратегию и раздельное туннелирование, а в **AmneziaVPN** и **AmneziaWG** — раздельное туннелирование по приложениям.
 * **Подключение в один клик**: внутри бота есть кнопка подписки — нажимаете, и все рабочие серверы сами добавляются в приложение **v2rayNG** на вашем телефоне.
 * **Контроль расхода гигабайт**: можно поставить лимит на сессию (100 МБ, 500 МБ или 1 ГБ), чтобы не потратить лишний мобильный интернет, и смотреть наглядные графики расхода.
@@ -62,11 +62,11 @@ curl -sL https://raw.githubusercontent.com/kondrulevila-bot/warp-singbox-bot/mai
 
 </details>
 
-### Что нового (v10.4):
+### Что нового (v10.5):
 * **Универсальный экспорт в Clash / Mihomo YAML (`.yaml` файл, QR-код и `/sub?format=yaml`):** полная совместимость с **Prizrak-Box (2.0+)** (рекомендуемый лёгкий клиент), **FlClashX (v0.5.12+)**, **FlClashM**, **Mihomo** и **NekoBox**.
 * **Обход мобильного DPI (AmneziaWG 2.0 `i1`):** в YAML-профиль встроен маскировочный QUIC-пакет (`i1`), `MTU 1160` и `persistent-keepalive: 15` — стабильная работа как на домашнем Wi-Fi, так и на мобильном интернете (4G/LTE).
 * **Блокировка рекламы на уровне DNS:** встроенная фильтрация рекламы и трекеров через **AdGuard DNS (DoH)** с резервом **Google DNS**.
-* **Мультиплатформенный экспорт (v10.4):** добавлены URI-ссылки **`wireguard://`** (импорт из буфера в 1 тап), упаковка **`Amnezia vpn://`** (`.vpn` файл и строка для AmneziaVPN) и готовые профили **`AmneziaWG / iOS JSON`** с TUN и обходом RU-сайтов.
+* **Мультиплатформенный экспорт (v10.5):** добавлены URI-ссылки **`wireguard://`** (импорт из буфера в 1 тап), упаковка **`Amnezia vpn://`** (`.vpn` файл и строка для AmneziaVPN) и готовые профили **`AmneziaWG / iOS JSON`** с TUN и обходом RU-сайтов.
 
 ---
 
