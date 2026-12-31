@@ -6086,7 +6086,7 @@ async def cb_srv103_update(cb: CallbackQuery):
     repo_dir = os.path.expanduser("~/repo")
     try:
         os.makedirs(_safe_dl_dir(), exist_ok=True)
-        bak = f"/sdcard/Download/warp_bot_pre_update_{datetime.now().strftime('%Y%m%d_%H%M%S')}.py"
+        bak = f"{_safe_dl_dir()}/warp_bot_pre_update_{datetime.now().strftime('%Y%m%d_%H%M%S')}.py"
         shutil.copy2(os.path.abspath(__file__), bak)
         proc = await asyncio.create_subprocess_exec("git", "-C", repo_dir, "pull", "--ff-only", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
         out, err = await asyncio.wait_for(proc.communicate(), timeout=15)
