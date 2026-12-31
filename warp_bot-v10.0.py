@@ -17,11 +17,11 @@ import json
 import logging
 import os
 def _safe_dl_dir():
+    import shutil
     d = "/sdcard/Download"
     try:
-        test_f = os.path.join(d, ".warp_write_test")
-        with open(test_f, "w") as tf:
-            tf.write("1")
+        test_f = os.path.join(d, ".warp_copy_test")
+        shutil.copy2(__file__, test_f)
         os.remove(test_f)
         return d
     except Exception:
