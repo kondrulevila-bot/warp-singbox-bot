@@ -97,7 +97,6 @@ alias bot-restart="pkill -9 -f warp_bot 2>/dev/null; sleep 1; nohup python3 -u ~
 alias bot-status="pgrep -af warp_bot || echo '❌ Остановлен'"
 AUTO
 fi
-grep -q ".bashrc" ~/.profile 2>/dev/null || echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/.profile
 
 pkill -9 -f warp_bot 2>/dev/null || true
 sleep 1
