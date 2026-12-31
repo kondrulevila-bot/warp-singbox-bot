@@ -36,6 +36,7 @@ else
     git clone https://github.com/kondrulevila-bot/warp-singbox-bot.git ~/repo
 fi
 ln -sf ~/repo/warp_bot-v10.0.py ~/warp_bot-v10.0.py
+[ -f ~/repo/warp_gen.sh ] && ln -sf ~/repo/warp_gen.sh ~/warp_gen.sh && chmod +x ~/repo/warp_gen.sh || true
 
 if [ ! -s ~/bot_token.txt ]; then
     BOT_T=""
