@@ -16,6 +16,11 @@ import ipaddress
 import json
 import logging
 import os
+def _safe_dl_dir():
+    d = _safe_dl_dir()
+    return d if (os.path.isdir(d) and os.access(d, os.W_OK)) else os.path.expanduser("~")
+
+
 import random
 import re
 import shutil
@@ -2774,7 +2779,7 @@ async def cmd_traffic(message: Message):
     heal_on = (await get_setting("autoheal_enabled", "0")) == "1"
     free_gb = 0.0
     try:
-        st_fs = os.statvfs("/sdcard/Download")
+        st_fs = os.statvfs(_safe_dl_dir())
         free_gb = (st_fs.f_bavail * st_fs.f_frsize) / (1024 ** 3)
     except Exception:
         pass
@@ -3514,7 +3519,7 @@ async def cmd_health(message: Message) -> str:
     heal_on = (await get_setting("autoheal_enabled", "0")) == "1"
     free_gb = 0.0
     try:
-        st_fs = os.statvfs("/sdcard/Download")
+        st_fs = os.statvfs(_safe_dl_dir())
         free_gb = (st_fs.f_bavail * st_fs.f_frsize) / (1024 ** 3)
     except Exception:
         pass
@@ -4555,7 +4560,7 @@ async def export_zip_phone(cb: CallbackQuery):
     if not db["configs"]:
         await safe_answer(cb, "База пуста!", show_alert=True)
         return
-    download_dir = "/sdcard/Download"
+    download_dir = _safe_dl_dir()
     if not os.path.isdir(download_dir):
         await safe_answer(
             cb,
@@ -4585,7 +4590,7 @@ async def export_single_to_phone(cb: CallbackQuery):
     if cfg is None:
         await safe_answer(cb, "❌ Конфиг не найден", show_alert=True)
         return
-    download_dir = "/sdcard/Download"
+    download_dir = _safe_dl_dir()
     if not os.path.isdir(download_dir):
         await safe_answer(
             cb,
@@ -6073,7 +6078,7 @@ async def cb_srv103_update(cb: CallbackQuery):
     await safe_ui_update(cb.message, "⏳ <b>Создаю бэкап и проверяю обновления на GitHub...</b>", parse_mode="HTML")
     repo_dir = os.path.expanduser("~/repo")
     try:
-        os.makedirs("/sdcard/Download", exist_ok=True)
+        os.makedirs(_safe_dl_dir(), exist_ok=True)
         bak = f"/sdcard/Download/warp_bot_pre_update_{datetime.now().strftime('%Y%m%d_%H%M%S')}.py"
         shutil.copy2(os.path.abspath(__file__), bak)
         proc = await asyncio.create_subprocess_exec("git", "-C", repo_dir, "pull", "--ff-only", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
