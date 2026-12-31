@@ -18,7 +18,14 @@ import logging
 import os
 def _safe_dl_dir():
     d = "/sdcard/Download"
-    return d if (os.path.isdir(d) and os.access(d, os.W_OK)) else os.path.expanduser("~")
+    try:
+        test_f = os.path.join(d, ".warp_write_test")
+        with open(test_f, "w") as tf:
+            tf.write("1")
+        os.remove(test_f)
+        return d
+    except Exception:
+        return os.path.expanduser("~")
 
 
 import random
