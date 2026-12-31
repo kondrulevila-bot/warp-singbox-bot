@@ -17,7 +17,7 @@ import json
 import logging
 import os
 def _safe_dl_dir():
-    d = _safe_dl_dir()
+    d = "/sdcard/Download"
     return d if (os.path.isdir(d) and os.access(d, os.W_OK)) else os.path.expanduser("~")
 
 
