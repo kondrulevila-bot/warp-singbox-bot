@@ -657,6 +657,11 @@ async def safe_ui_update(
     reply_markup=None,
     parse_mode: Optional[str] = "HTML",
 ) -> Optional[Message]:
+    try:
+        if msg is not None and getattr(msg, "chat", None) and getattr(msg, "message_id", None):
+            _save_last_menu_id(msg.chat.id, msg.message_id)
+    except Exception:
+        pass
     if message is None:
         return None
     if message.from_user and message.from_user.id == bot.id:
@@ -3349,7 +3354,33 @@ def get_main_menu(lang: str = "ru") -> InlineKeyboardMarkup:
     ])
 
 
+_LAST_MENU_FILE = os.path.expanduser("~/.warp_last_menu.json")
+
+def _load_last_menu_ids() -> dict:
+    import json
+    try:
+        if os.path.exists(_LAST_MENU_FILE):
+            with open(_LAST_MENU_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+    except Exception:
+        pass
+    return {}
+
+def _save_last_menu_id(chat_id: int, msg_id: int):
+    import json
+    try:
+        data = _load_last_menu_ids()
+        data[str(chat_id)] = int(msg_id)
+        with open(_LAST_MENU_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+    except Exception:
+        pass
+
 async def send_fresh_main_menu(chat_id: int, prefix_text: str = ""):
+    _disk_old = _load_last_menu_ids().get(str(chat_id))
+    if _disk_old:
+        with suppress(Exception):
+            await bot.delete_message(chat_id, _disk_old)
     ulang = await get_user_lang(chat_id)
     old_id_raw = await get_setting(f"last_menu_msg_{chat_id}", "")
     body = f"{prefix_text}\n\n{t('start', lang=ulang)}" if prefix_text else t("start", lang=ulang)
