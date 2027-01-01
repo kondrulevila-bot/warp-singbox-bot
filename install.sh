@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -e
 
-echo "=== Установка Warp-Бота v10.5 для Termux ==="
+echo "=== Установка Warp-Бота v10.6 для Termux ==="
 export DEBIAN_FRONTEND=noninteractive
 pkg update -y
 pkg upgrade -y -o Dpkg::Options::="--force-confold"
@@ -28,7 +28,7 @@ pip install --no-cache-dir setuptools wheel maturin
 CARGO_BUILD_JOBS=2 CARGO_BUILD_TARGET="$(rustc -vV | sed -n "s|host: ||p")" pip install --no-cache-dir --no-build-isolation aiogram aiohttp aiohttp-socks qrcode pyyaml
 rm -rf ~/.cargo/registry/cache ~/.cargo/git/db 2>/dev/null || true
 
-echo "=== Клонирование репозитория v10.5 ==="
+echo "=== Клонирование репозитория v10.6 ==="
 if [ -d ~/repo/.git ]; then
     git -C ~/repo pull --ff-only || true
 else
@@ -59,18 +59,18 @@ fi
 mkdir -p ~/.shortcuts
 cat << 'SC1' > ~/.shortcuts/"🔄 Перезапуск Warp-Бота.sh"
 #!/data/data/com.termux/files/usr/bin/bash
-echo "🚀 Автозапуск Warp-Бот 10.5 (фон)..."
+echo "🚀 Автозапуск Warp-Бот 10.6 (фон)..."
 pkill -9 -f warp_bot 2>/dev/null || true
 sleep 1
 nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &
-termux-toast "Warp-Бот 10.5 перезапущен!" 2>/dev/null || true
+termux-toast "Warp-Бот 10.6 перезапущен!" 2>/dev/null || true
 SC1
 
 cat << 'SC2' > ~/.shortcuts/"📊 Статус Warp-Бота.sh"
 #!/data/data/com.termux/files/usr/bin/bash
 if pgrep -f warp_bot >/dev/null; then
-    echo "✅ Warp-Бот 10.5: РАБОТАЕТ"
-    termux-toast "Warp-Бот 10.5: РАБОТАЕТ" 2>/dev/null || true
+    echo "✅ Warp-Бот 10.6: РАБОТАЕТ"
+    termux-toast "Warp-Бот 10.6: РАБОТАЕТ" 2>/dev/null || true
 else
     echo "❌ Warp-Бот: ОСТАНОВЛЕН"
     termux-toast "Warp-Бот: ОСТАНОВЛЕН" 2>/dev/null || true
@@ -87,11 +87,11 @@ chmod +x ~/.shortcuts/*.sh
 if ! grep -q "warp_bot-v10.0.py" ~/.bashrc 2>/dev/null; then
     cat << 'AUTO' >> ~/.bashrc
 if ! pgrep -f "warp_bot-v10.0.py" > /dev/null; then
-    echo "🚀 Автозапуск Warp-Бот 10.5 (фон)..."
+    echo "🚀 Автозапуск Warp-Бот 10.6 (фон)..."
     termux-wake-lock 2>/dev/null || true
     nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &
 else
-    echo "✅ Warp-Бот 10.5 уже запущен и работает в фоне!"
+    echo "✅ Warp-Бот 10.6 уже запущен и работает в фоне!"
 fi
 alias bot-log="tail -f ~/warp_bot.log"
 alias bot-restart="pkill -9 -f warp_bot 2>/dev/null; sleep 1; nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 & echo '🔄 Перезапущен!'"
@@ -104,4 +104,4 @@ sleep 1
 termux-wake-lock 2>/dev/null || true
 nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &
 
-echo "=== Готово! Warp-Бот 10.5 запущен в фоне. Откройте Telegram и нажмите /start ==="
+echo "=== Готово! Warp-Бот 10.6 запущен в фоне. Откройте Telegram и нажмите /start ==="
