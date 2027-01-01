@@ -658,8 +658,8 @@ async def safe_ui_update(
     parse_mode: Optional[str] = "HTML",
 ) -> Optional[Message]:
     try:
-        if msg is not None and getattr(msg, "chat", None) and getattr(msg, "message_id", None):
-            _save_last_menu_id(msg.chat.id, msg.message_id)
+        if message is not None and getattr(message, "chat", None) and getattr(message, "message_id", None):
+            _save_last_menu_id(message.chat.id, message.message_id)
     except Exception:
         pass
     if message is None:
@@ -2779,28 +2779,7 @@ plt.close(fig)
 async def cmd_traffic(message: Message):
     await _render_monitor_card(message)
     return
-    if MONITOR.get("proc") is not None:
-        mins = int((time.time() - MONITOR["started"]) // 60)
-        text = (
-            f"📈 Мониторинг «{sanitize_html(MONITOR['name'])}» — 🟢 работает ({mins} мин)\n"
-            f"Скорость сейчас: ⬆️ {__fmt_bytes(MONITOR['cur_up'])}/с, ⬇️ {__fmt_bytes(MONITOR['cur_down'])}/с\n"
-            f"Итог за сессию: ⬆️ {__fmt_bytes(MONITOR['up'])}, ⬇️ {__fmt_bytes(MONITOR['down'])}"
-        )
-        ap_on = (await get_setting("autoping_enabled", "0")) == "1"
-    ap_int = await get_setting("autoping_interval", "6")
-    heal_on = (await get_setting("autoheal_enabled", "0")) == "1"
-    free_gb = 0.0
-    try:
-        st_fs = os.statvfs(_safe_dl_dir())
-        free_gb = (st_fs.f_bavail * st_fs.f_frsize) / (1024 ** 3)
-    except Exception:
-        pass
-    extra = (
-        f"\n⏰ Автопинг: {'✅ Вкл (' + ap_int + ' ч)' if ap_on else '❌ Выкл'}"
-        f"\n🩺 Автолечение IP: {'✅ Вкл' if heal_on else '❌ Выкл'}"
-        f"\n💾 Свободно в Download: {free_gb:.1f} ГБ"
-    )
-    return text + extra
+
 
 @dp.message(Command("health"))
 async def _cmd_health_wrapper(message: Message):
@@ -2808,16 +2787,6 @@ async def _cmd_health_wrapper(message: Message):
     if txt:
         await message.answer(txt, parse_mode="HTML")
         return
-    rows = await asyncio.to_thread(_traffic_rows_sync, 10)
-    if not rows:
-        await message.answer("📭 Снимков пока нет. Открой конфиг и нажми «📈 Мониторинг».", parse_mode=None)
-        return
-    db = await load_db()
-    lines = []
-    for cfg_id, ts, up, down in rows:
-        _, c_obj = resolve_cfg(db, cfg_id); name = c_obj["name"] if c_obj else f"#{cfg_id}"
-        lines.append(f"{ts[:16].replace('T', ' ')} — {sanitize_html(name)}: ⬆️ {__fmt_bytes(up)}, ⬇️ {__fmt_bytes(down)}")
-    await message.answer("📈 <b>Последние снимки трафика:</b>\n\n" + "\n".join(lines), parse_mode="HTML")
 
 
 # ==========================================
@@ -3259,9 +3228,6 @@ async def run_autoping_report(chat_id: int, message: Optional[Message] = None):
         InlineKeyboardButton(text="🔄 Повторить", callback_data="autoping_now"),
         InlineKeyboardButton(text="⬅️ В меню", callback_data="menu_back"),
     ]])
-    heal_note = await _run_autoheal_103(force=False)
-    if heal_note:
-        text = text + "\n\n" + heal_note
     heal_note = await _run_autoheal_103(force=False)
     if heal_note:
         text = text + "\n\n" + heal_note
@@ -5598,6 +5564,8 @@ async def _run_autoheal_103(force: bool = False) -> str:
             return -1.0
     healed, alive = [], 0
     for c in cfgs:
+        if is_uri_content(c.get("content", "")):
+            continue
         ep = c.get("endpoint", "")
         if not ep:
             continue
@@ -5653,6 +5621,8 @@ async def cb_srv103_apply_preset(cb: CallbackQuery):
     db = await load_db()
     cfgs = db.get("configs", [])
     for c in cfgs:
+        if is_uri_content(c["content"]):
+            continue
         lines = [ln for ln in c["content"].splitlines() if not re.match(r"^(Jc|Jmin|Jmax|S1|S2|H1|H2|H3|H4|I1)\s*=", ln.strip())]
         out = []
         for ln in lines:
@@ -5732,6 +5702,8 @@ async def cb_srv104_opt(cb: CallbackQuery):
         return
     lines = ["⚡ <b>Оптимизация Endpoint-ов завершена:</b>\n"]
     for i, c in enumerate(cfgs):
+        if is_uri_content(c.get("content", "")):
+            continue
         best_ep, best_ms = alive[i % len(alive)]
         old_ep = c.get("endpoint", "")
         c["content"] = re.sub(r"^Endpoint\s*=\s*\S+", f"Endpoint = {best_ep}", c["content"], flags=re.MULTILINE)
@@ -5858,6 +5830,8 @@ async def cb_srv105_quic(cb: CallbackQuery):
         return
     base_q = _AWG_PRESETS_103["mob"][4]
     for c in cfgs:
+        if is_uri_content(c["content"]):
+            continue
         jc = _rnd.randint(8, 15)
         jmin = _rnd.randint(80, 140)
         jmax = _rnd.randint(900, 1200)
@@ -6050,6 +6024,8 @@ async def cb_srv106_awg_autotune(cb: CallbackQuery):
 
     sni_pool = [b"https://google.com", b"cloudflare.com", b"https://microsoft.com", b"yandex.ru"]
     for c in cfgs:
+        if is_uri_content(c["content"]):
+            continue
         lines = [
             ln for ln in c["content"].splitlines()
             if not re.match(r"^(Jc|Jmin|Jmax|S1|S2|H1|H2|H3|H4|I1|MTU)\s*=", ln.strip())
@@ -6283,8 +6259,10 @@ async def cb_srv103_update(cb: CallbackQuery):
             await safe_ui_update(cb.message, f"✅ <b>У вас самая свежая версия!</b>\n💾 Бэкап: <code>{os.path.basename(bak)}</code>", parse_mode="HTML", reply_markup=await _srv103_kb())
         elif proc.returncode == 0:
             src_py = os.path.join(repo_dir, "warp_bot-v10.0.py")
-            if os.path.exists(src_py):
-                shutil.copy2(src_py, os.path.abspath(__file__))
+            if not os.path.exists(src_py):
+                await safe_ui_update(cb.message, f"❌ Файл обновления не найден: {src_py}", parse_mode="HTML", reply_markup=await _srv103_kb())
+                return
+            shutil.copy2(src_py, os.path.abspath(__file__))
             await safe_ui_update(cb.message, f"🚀 <b>Обновление загружено!</b>\n<pre>{sanitize_html(res_txt[:300])}</pre>\n🔄 Перезапускаю...", parse_mode="HTML")
             await asyncio.sleep(1.5)
             os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
@@ -6628,8 +6606,14 @@ _sub_runner: Optional[web.AppRunner] = None
 
 async def get_or_create_sub_token() -> str:
     import hashlib
-    raw = (os.getenv("BOT_TOKEN") or globals().get("BOT_TOKEN", "") or "warp_default").encode("utf-8")
-    return hashlib.sha256(b"sub_salt:" + raw).hexdigest()[:24]
+    # Стабильный токен: храним в settings, генерируем один раз
+    existing = await get_setting("sub_token", "")
+    if existing and len(existing) >= 16:
+        return existing
+    raw = os.urandom(16)
+    tok = hashlib.sha256(b"sub_salt:" + raw).hexdigest()[:24]
+    await set_setting("sub_token", tok)
+    return tok
 
 
 def _conf_to_wg_uri(cfg: dict) -> Optional[str]:
@@ -6697,25 +6681,76 @@ async def _handle_sub_request(request: web.Request) -> web.Response:
         items = []
         for c in configs:
             try:
-                if is_uri_content(c.get("content", "")):
-                    info = parse_external_uri(c["content"])
+                raw_c = c.get("content", "")
+                if is_uri_content(raw_c):
+                    info = parse_external_uri(raw_c)
+                    q = info["params"]
+                    net = q.get("type", "tcp")
+                    sec = q.get("security", "none")
+                    sni = q.get("sni") or q.get("peer") or info["host"]
+                    stream = {"network": net, "security": sec}
+                    if sec in ("tls", "reality"):
+                        tls = {"serverName": sni, "allowInsecure": q.get("allowinsecure", "0") in ("1", "true")}
+                        if q.get("fp"):
+                            tls["fingerprint"] = q["fp"]
+                        if sec == "reality":
+                            tls["publicKey"] = q.get("pbk", "")
+                            tls["shortId"] = q.get("sid", "")
+                            tls["spiderX"] = q.get("spx", "/")
+                        stream["tlsSettings"] = tls
+                    if net == "ws":
+                        stream["wsSettings"] = {"path": q.get("path", "/"), "headers": {"Host": q.get("host", sni)}}
+                    elif net == "grpc":
+                        stream["grpcSettings"] = {"serviceName": q.get("servicename", "")}
+                    elif net in ("httpupgrade", "xhttp"):
+                        stream["network"] = "httpupgrade"
+                        stream["httpupgradeSettings"] = {"path": q.get("path", "/"), "host": q.get("host", sni)}
                     if info["scheme"] == "vless":
-                        xj = conf_to_xray_json("PrivateKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\nPublicKey=bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=\nEndpoint=1.1.1.1:2408")
-                        xj["outbounds"][0] = {
+                        out = {
                             "protocol": "vless", "tag": "proxy",
-                            "settings": {"vnext": [{"address": info["host"], "port": info["port"], "users": [{"id": info["uuid"], "encryption": "none", "flow": info["params"].get("flow", "")}]}]},
-                            "streamSettings": {"network": info["params"].get("type", "tcp"), "security": info["params"].get("security", "none")}
+                            "settings": {"vnext": [{
+                                "address": info["host"], "port": info["port"],
+                                "users": [{"id": info["uuid"], "encryption": "none", "flow": q.get("flow", "")}],
+                            }]},
+                            "streamSettings": stream,
                         }
-                        xj["remarks"] = c["name"]
-                        items.append(xj)
-                    continue
-                xj = conf_to_xray_json(c["content"])
-                xj["remarks"] = c["name"]
-                items.append(xj)
+                    elif info["scheme"] == "hysteria2":
+                        out = {
+                            "protocol": "hysteria2", "tag": "proxy",
+                            "settings": {"servers": [{
+                                "address": info["host"], "port": info["port"],
+                                "password": info["password"],
+                            }]},
+                            "streamSettings": stream,
+                        }
+                    elif info["scheme"] == "tuic":
+                        out = {
+                            "protocol": "tuic", "tag": "proxy",
+                            "settings": {"servers": [{
+                                "address": info["host"], "port": info["port"],
+                                "uuid": info["uuid"],
+                                "password": info["password"],
+                            }]},
+                            "streamSettings": stream,
+                        }
+                    else:
+                        continue
+                    xj = {
+                        "log": {"loglevel": "warning"},
+                        "inbounds": [],
+                        "outbounds": [out],
+                        "remarks": c.get("name", "URI"),
+                    }
+                    items.append(xj)
+                else:
+                    xj = conf_to_xray_json(raw_c)
+                    xj["remarks"] = c.get("name", "WARP")
+                    items.append(xj)
             except Exception:
                 continue
         body = json.dumps(items, ensure_ascii=False, indent=2).encode("utf-8")
         return web.Response(body=body, content_type="application/json", charset="utf-8", headers=headers)
+
     if fmt == "singbox":
         mode = request.query.get("mode", "selector").lower()
         split_ru = request.query.get("split", "0").lower() in ("1", "true", "ru")
@@ -6867,6 +6902,8 @@ async def _handle_webui_gen(request: web.Request) -> web.Response:
                 "created": datetime.now(timezone.utc).isoformat(),
             })
             db["stats"]["total_created"] = db["stats"].get("total_created", 0) + 1
+            today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            db["events"][today] = db["events"].get(today, 0) + 1
     await update_db(_add)
     raise web.HTTPFound(f"/panel/{valid_token}")
 
@@ -6990,6 +7027,8 @@ async def stop_sub_server():
 
 @dp.message(Command("sub"))
 async def cmd_sub(message: Message):
+    if _sub_runner is None:
+        await message.answer("⚠️ Сервер подписок не запущен (порт занят?). Ссылки ниже могут не работать.", parse_mode=None)
     tok = await get_or_create_sub_token()
     base_url = f"http://{SUB_HOST}:{SUB_PORT}/sub/{tok}"
     sb_url = f"{base_url}?format=singbox"
