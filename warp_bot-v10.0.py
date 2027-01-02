@@ -4687,7 +4687,7 @@ async def show_config_card(message: Message, idx: int, ping_status: str = ""):
         [InlineKeyboardButton(text="🌐 Сменить IP", callback_data=f"chep_{idx}"),
          InlineKeyboardButton(text="🎲 Случайный IP", callback_data=f"setep_rand_{idx}"),
          InlineKeyboardButton(text="🎛 MTU / AWG", callback_data=f"tune_{idx}")],
-        [InlineKeyboardButton(text="📤 Экспорт и QR (все клиенты)", callback_data=f"cfg_export_hub_{idx}")],
+        [InlineKeyboardButton(text="📤 Экспорт и QR (все клиенты)", callback_data=f"exphub_{idx}")],
         [InlineKeyboardButton(text="📋 Текст", callback_data=f"txt_{idx}"),
          InlineKeyboardButton(text="📈 Трафик", callback_data=f"mon_open_{idx}"),
          InlineKeyboardButton(text="💾 В Download", callback_data=f"dlphone_{idx}")],
