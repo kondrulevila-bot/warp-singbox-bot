@@ -4687,7 +4687,7 @@ async def show_config_card(message: Message, idx: int, ping_status: str = ""):
         [InlineKeyboardButton(text="🌐 Сменить IP", callback_data=f"chep_{idx}"),
          InlineKeyboardButton(text="🎲 Случайный IP", callback_data=f"setep_rand_{idx}"),
          InlineKeyboardButton(text="🎛 MTU / AWG", callback_data=f"tune_{idx}")],
-        [InlineKeyboardButton(text="📤 Экспорт и QR (все клиенты)", callback_data=f"exphub_{idx}")],
+        [InlineKeyboardButton(text="📤 Экспорт для клиентов", callback_data=f"exphub_{idx}")],
         [InlineKeyboardButton(text="📋 Текст", callback_data=f"txt_{idx}"),
          InlineKeyboardButton(text="📈 Трафик", callback_data=f"mon_open_{idx}"),
          InlineKeyboardButton(text="💾 В Download", callback_data=f"dlphone_{idx}")],
@@ -5785,6 +5785,31 @@ async def cb_srv105_quic(cb: CallbackQuery):
     txt = f"🧬 <b>Адаптивная защита Anti-DPI (v10.9) активирована!</b>\n• Валидный <code>QUIC Initial</code> + уникальные интервалы <code>Jc/Jmin/Jmax</code> применены ко всем <b>{len(cfgs)} ключам</b>."
     await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
 
+
+@dp.callback_query(F.data.startswith("exphub_"))
+async def cb_cfg_export_hub(cb: CallbackQuery):
+    await safe_answer(cb)
+    try:
+        idx = int(cb.data.rsplit("_", 1)[1])
+    except ValueError:
+        return
+    db = await load_db()
+    _, cfg = resolve_cfg(db, idx)
+    if cfg is None:
+        await safe_answer(cb, "❌ Конфиг не найден", show_alert=True)
+        return
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="📄 YAML (Prizrak-Box)", callback_data=f"yaml_{idx}"),
+         InlineKeyboardButton(text="📄 Xray JSON (v2rayNG)", callback_data=f"xray_{idx}")],
+        [InlineKeyboardButton(text="📄 sing-box JSON", callback_data=f"json_{idx}"),
+         InlineKeyboardButton(text="🔐 Amnezia (файл / uri)", callback_data=f"amzuri_{idx}")],
+        [InlineKeyboardButton(text="⛓ WARP-in-WARP", callback_data=f"chain_wiw_{idx}"),
+         InlineKeyboardButton(text="⛓ VLESS+WARP", callback_data=f"chain_ext_{idx}")],
+        [InlineKeyboardButton(text="📱 QR-код (.conf)", callback_data=f"qr_{idx}"),
+         InlineKeyboardButton(text="✅ Проверить sing-box", callback_data=f"sbcheck_{idx}")],
+        [InlineKeyboardButton(text="⬅️ Назад к конфигу", callback_data=f"cfg_{idx}")],
+    ])
+    await safe_ui_update(cb.message, f"📤 <b>Экспорт «{sanitize_html(cfg['name'])}»</b>\n\nВыберите формат файла или QR-кода:", parse_mode="HTML", reply_markup=kb)
 
 @dp.callback_query(F.data == "srv109_ip_hub")
 async def cb_srv109_ip_hub(cb: CallbackQuery):
