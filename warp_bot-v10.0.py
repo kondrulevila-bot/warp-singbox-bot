@@ -125,7 +125,7 @@ LANG = "ru"
 TEXTS = {
     "ru": {
         "menu": "Главное меню:",
-        "start": "👋 <b>Warp-Бот 10.8 (SQLite & sing-box)</b>\n"
+        "start": "👋 <b>Warp-Бот 10.9 (SQLite & sing-box)</b>\n"
                  "• Конфиги и статистика в SQLite\n"
                  "• Автопинг и автообновление\n"
                  "• Умный сканер Cloudflare\n"
@@ -159,7 +159,7 @@ TEXTS = {
     },
     "en": {
         "menu": "Main menu:",
-        "start": "👋 <b>Warp-Bot 10.8 (SQLite & sing-box)</b>\n"
+        "start": "👋 <b>Warp-Bot 10.9 (SQLite & sing-box)</b>\n"
                  "• Configs & stats\n• Auto-ping & auto-refresh\n"
                  "• Smart scanner\n• Diagnostics & monitoring\n"
                  "• Profiles (Mobile, Wi-Fi, DPI)\n\nℹ️ /help — commands",
@@ -3306,27 +3306,25 @@ def get_main_menu(lang: str = "ru") -> InlineKeyboardMarkup:
     if lang == "en":
         return InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="🚀 Generate config", callback_data="menu_gen")],
-            [InlineKeyboardButton(text="📂 All configs", callback_data="list_page_0_all"),
-             InlineKeyboardButton(text="👤 My configs", callback_data="list_page_0_mine")],
+            [InlineKeyboardButton(text="👤 My configs", callback_data="list_page_0_mine")],
             [InlineKeyboardButton(text="🔍 Server scanner", callback_data="menu_scanner"),
              InlineKeyboardButton(text="🌐 Ping base IPs", callback_data="menu_ping")],
             [InlineKeyboardButton(text="🔄 Auto-refresh", callback_data="autorefresh_menu"),
              InlineKeyboardButton(text="📊 Stats & Backup", callback_data="menu_stats")],
             [InlineKeyboardButton(text="⏰ Scheduled auto-ping", callback_data="autoping_menu"),
              InlineKeyboardButton(text="🌐 Language (RU/EN)", callback_data="lang_toggle")],
-            [InlineKeyboardButton(text="🛠 Service & Tools v10.8", callback_data="srv103_menu")],
+            [InlineKeyboardButton(text="🛠 Service & Tools v10.9", callback_data="srv103_menu")],
         ])
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🚀 Сгенерировать конфиг", callback_data="menu_gen")],
-        [InlineKeyboardButton(text="📂 Все конфиги", callback_data="list_page_0_all"),
-         InlineKeyboardButton(text="👤 Мои конфиги", callback_data="list_page_0_mine")],
+        [InlineKeyboardButton(text="👤 Мои конфиги", callback_data="list_page_0_mine")],
         [InlineKeyboardButton(text="🔍 Сканер серверов", callback_data="menu_scanner"),
          InlineKeyboardButton(text="🌐 Пинг базовых IP", callback_data="menu_ping")],
         [InlineKeyboardButton(text="🔄 Автообновление", callback_data="autorefresh_menu"),
          InlineKeyboardButton(text="📊 Статистика и Бэкап", callback_data="menu_stats")],
         [InlineKeyboardButton(text="⏰ Автопинг по расписанию", callback_data="autoping_menu"),
          InlineKeyboardButton(text="🌐 Язык (RU/EN)", callback_data="lang_toggle")],
-        [InlineKeyboardButton(text="🛠 Сервис и фичи v10.8", callback_data="srv103_menu")],
+        [InlineKeyboardButton(text="🛠 Сервис и фичи v10.9", callback_data="srv103_menu")],
     ])
 
 
@@ -4683,26 +4681,21 @@ async def show_config_card(message: Message, idx: int, ping_status: str = ""):
         text += f"\n📡 Пинг: {sanitize_html(ping_status)}"
 
     buttons = [
-    [InlineKeyboardButton(text="🔎 Диагностика", callback_data=f"diag_{idx}"),
-     InlineKeyboardButton(text="🌍 IP / Страна", callback_data=f"geoip_{idx}")],
-    [InlineKeyboardButton(text="📋 Показать текст", callback_data=f"txt_{idx}"),
-     InlineKeyboardButton(text="📡 Пинг", callback_data=f"cping_{idx}")],
-    [InlineKeyboardButton(text="✅ sing-box check", callback_data=f"sbcheck_{idx}"),
-     InlineKeyboardButton(text="📈 Мониторинг", callback_data=f"mon_open_{idx}")],
-    [InlineKeyboardButton(text="🌐 Сменить Endpoint", callback_data=f"chep_{idx}"),
-     InlineKeyboardButton(text="🎲 Случайный EP", callback_data=f"setep_rand_{idx}")],
-    [InlineKeyboardButton(text="🎛 MTU / AWG", callback_data=f"tune_{idx}")],
-    [InlineKeyboardButton(text="✏️ Переименовать", callback_data=f"ren_{idx}"),
-     InlineKeyboardButton(text="📑 Дублировать", callback_data=f"dup_{idx}")],
-    [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"del_{idx}"),
-     InlineKeyboardButton(text="💾 .conf в Download", callback_data=f"dlphone_{idx}")],
-        [InlineKeyboardButton(text="📄 sing-box JSON", callback_data=f"json_{idx}"), InlineKeyboardButton(text="📱 QR sing-box", callback_data=f"qrjson_{idx}")],
-        [InlineKeyboardButton(text="📄 YAML (Prizrak-Box)", callback_data=f"yaml_{idx}"), InlineKeyboardButton(text="📱 QR YAML", callback_data=f"qryaml_{idx}")],
-        [InlineKeyboardButton(text="📄 Xray JSON (v2rayNG)", callback_data=f"xray_{idx}"), InlineKeyboardButton(text="🔐 Amnezia vpn://", callback_data=f"amzuri_{idx}")],
-    [InlineKeyboardButton(text="⛓ WARP-in-WARP JSON", callback_data=f"chain_wiw_{idx}"),
-    InlineKeyboardButton(text="⛓ VLESS+WARP JSON", callback_data=f"chain_ext_{idx}")],
-    [InlineKeyboardButton(text="⬅️ К списку", callback_data="list_page_0_all")],
-]
+        [InlineKeyboardButton(text="🔎 Диагностика", callback_data=f"diag_{idx}"),
+         InlineKeyboardButton(text="🌍 IP / Страна", callback_data=f"geoip_{idx}"),
+         InlineKeyboardButton(text="📡 Пинг", callback_data=f"cping_{idx}")],
+        [InlineKeyboardButton(text="🌐 Сменить IP", callback_data=f"chep_{idx}"),
+         InlineKeyboardButton(text="🎲 Случайный IP", callback_data=f"setep_rand_{idx}"),
+         InlineKeyboardButton(text="🎛 MTU / AWG", callback_data=f"tune_{idx}")],
+        [InlineKeyboardButton(text="📤 Экспорт и QR (все клиенты)", callback_data=f"cfg_export_hub_{idx}")],
+        [InlineKeyboardButton(text="📋 Текст", callback_data=f"txt_{idx}"),
+         InlineKeyboardButton(text="📈 Трафик", callback_data=f"mon_open_{idx}"),
+         InlineKeyboardButton(text="💾 В Download", callback_data=f"dlphone_{idx}")],
+        [InlineKeyboardButton(text="✏️ Имя", callback_data=f"ren_{idx}"),
+         InlineKeyboardButton(text="📑 Копия", callback_data=f"dup_{idx}"),
+         InlineKeyboardButton(text="🗑 Удалить", callback_data=f"del_{idx}")],
+        [InlineKeyboardButton(text="⬅️ К списку", callback_data="list_page_0_all")],
+    ]
     await safe_ui_update(message, text, parse_mode="HTML", reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons))
 
 
@@ -5529,31 +5522,37 @@ async def global_error_handler(event):
 
 
 async def _srv103_kb() -> InlineKeyboardMarkup:
-    heal_on = (await get_setting("autoheal_enabled", "0")) == "1"
-    heal_txt = "🩺 Автозамена упавших IP: ✅ ВКЛ" if heal_on else "🩺 Автозамена упавших IP: ❌ ВЫКЛ"
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🔍 DPI-сканер сети (ТСПУ / MTU)", callback_data="srv106_dpi_scan")],
         [
-            InlineKeyboardButton(text="🎲 Авто-тюнинг AWG 2.0", callback_data="srv106_awg_autotune"),
-            InlineKeyboardButton(text="🌉 Мост TCP/TLS", callback_data="srv106_tcp_bridge"),
+            InlineKeyboardButton(text="🔍 DPI-сканер сети", callback_data="srv106_dpi_scan"),
+            InlineKeyboardButton(text="🎲 Авто-тюнинг AWG", callback_data="srv106_awg_autotune"),
         ],
-        [InlineKeyboardButton(text="📊 Статус системы и батареи", callback_data="srv103_sys")],
-        [InlineKeyboardButton(text="⚡ Авто-подбор быстрейших IP", callback_data="srv104_opt"),
-         InlineKeyboardButton(text="🔀 Мульти-профиль (urltest)", callback_data="srv104_multi")],
-        [InlineKeyboardButton(text="☁️ Бэкап базы в Telegram", callback_data="srv104_backup"),
-         InlineKeyboardButton(text="📲 Ярлыки на экран", callback_data="srv104_widgets")],
-        [InlineKeyboardButton(text=heal_txt, callback_data="srv103_heal_toggle")],
-        [InlineKeyboardButton(text="⚡ Проверить и вылечить IP сейчас", callback_data="srv103_heal_now")],
-        [InlineKeyboardButton(text="🎛 Пресеты AWG 1.5 (QUIC)", callback_data="srv103_presets")],
-        [InlineKeyboardButton(text="⛓ Double WARP (Каскад)", callback_data="srv105_double")],
-        [InlineKeyboardButton(text="🔗 Локальная подписка", callback_data="srv103_sub")],
-        [InlineKeyboardButton(text="📜 Журнал (Audit)", callback_data="srv103_audit"),
-         InlineKeyboardButton(text="♻️ Откат .bak", callback_data="srv103_restore")],
+        [
+            InlineKeyboardButton(text="🩺 Лечение и подбор IP", callback_data="srv109_ip_hub"),
+            InlineKeyboardButton(text="🧩 Сборки и каскады", callback_data="srv109_builds_hub"),
+        ],
+        [
+            InlineKeyboardButton(text="🔗 Локальная подписка", callback_data="srv103_sub"),
+            InlineKeyboardButton(text="🎛 Пресеты AWG", callback_data="srv103_presets"),
+        ],
+        [
+            InlineKeyboardButton(text="📊 Система", callback_data="srv103_sys"),
+            InlineKeyboardButton(text="📜 Журнал", callback_data="srv103_audit"),
+        ],
+        [
+            InlineKeyboardButton(text="☁️ Бэкап", callback_data="srv104_backup"),
+            InlineKeyboardButton(text="📲 Ярлыки", callback_data="srv104_widgets"),
+            InlineKeyboardButton(text="♻️ .bak", callback_data="srv103_restore"),
+        ],
         [InlineKeyboardButton(text="🔄 Обновить бота с GitHub", callback_data="srv103_update")],
         [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu_back")],
     ])
 
-
+_AWG_PRESETS_103 = {
+    "mob": ("📱 Мобильный РФ (QUIC I1 + Jc=10)", 10, 100, 1000, "ca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4"),
+    "hard": ("🛡 Усиленный ТСПУ (QUIC I1 + Jc=15)", 15, 120, 1100, "ca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4"),
+    "wifi": ("🏠 Домашний Wi-Fi (Лёгкий Jc=4)", 4, 50, 500, "c00000000108010203040506070800004000000000000000"),
+}
 async def _run_autoheal_103(force: bool = False) -> str:
     if not force and (await get_setting("autoheal_enabled", "0")) != "1":
         return ""
@@ -5611,12 +5610,6 @@ async def cb_srv103_heal_now(cb: CallbackQuery):
     res = await _run_autoheal_103(force=True)
     await safe_ui_update(cb.message, res, parse_mode="HTML", reply_markup=await _srv103_kb())
 
-_AWG_PRESETS_103 = {
-    "mob": ("📱 Мобильный РФ (QUIC I1 + Jc=10)", 10, 100, 1000, "ca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4"),
-    "hard": ("🛡 Усиленный ТСПУ (QUIC I1 + Jc=15)", 15, 120, 1100, "ca000000010192000040523d20151ea578688a48502d1b7d5ae46906ceb14547fec9aee98a407dab61b229ca5f6707be89c159f3cf9b73a3b8d906f7d3e307f8e39fdb0d35b23c0ffc635d285418cea8bfd98009d234e0e4f95891a7f4"),
-    "wifi": ("🏠 Домашний Wi-Fi (Лёгкий Jc=4)", 4, 50, 500, "c00000000108010203040506070800004000000000000000"),
-}
-
 @dp.callback_query(F.data == "srv103_presets")
 async def cb_srv103_presets(cb: CallbackQuery):
     await safe_answer(cb)
@@ -5644,7 +5637,6 @@ async def cb_srv103_apply_preset(cb: CallbackQuery):
     await safe_answer(cb, f"✅ Применён: {title}", show_alert=True)
     await safe_ui_update(cb.message, f"✅ <b>Пресет «{sanitize_html(title)}» применён ко всем ключам ({len(cfgs)} шт.)!</b>", parse_mode="HTML", reply_markup=await _srv103_kb())
 
-
 @dp.callback_query(F.data == "srv104_backup")
 async def cb_srv104_backup(cb: CallbackQuery):
     await safe_answer(cb, "☁️ Формирую бэкап базы...")
@@ -5656,7 +5648,7 @@ async def cb_srv104_backup(cb: CallbackQuery):
     sp = os.path.join(tdir, f"warp_bot_db_{datetime.now().strftime('%Y%m%d_%H%M%S')}.sqlite3")
     shutil.copy2(DB_FILE, sp)
     db = await load_db()
-    cap = f"☁️ <b>Бэкап базы Warp-Бот 10.8</b>\n• Ключей: <b>{len(db.get('configs', []))}</b>\n• Размер: <b>{os.path.getsize(sp)/1024:.1f} КБ</b>"
+    cap = f"☁️ <b>Бэкап базы Warp-Бот 10.9</b>\n• Ключей: <b>{len(db.get('configs', []))}</b>\n• Размер: <b>{os.path.getsize(sp)/1024:.1f} КБ</b>"
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg")]])
     await cb.message.answer_document(BufferedInputFile(open(sp, "rb").read(), filename=os.path.basename(sp)), caption=cap, parse_mode="HTML", reply_markup=kb)
     with suppress(Exception):
@@ -5668,8 +5660,8 @@ async def cb_srv104_widgets(cb: CallbackQuery):
     sdir = os.path.expanduser("~/.shortcuts")
     os.makedirs(sdir, exist_ok=True)
     for fn, body in {
-        "🔄 Перезапуск Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\necho '🚀 Автозапуск Warp-Бот 10.8 (фон)...'\npkill -9 -f warp_bot; sleep 1; nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &\ntermux-toast 'Warp-Бот 10.8 перезапущен!'\n",
-        "📊 Статус Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\nif pgrep -f warp_bot >/dev/null; then termux-toast 'Warp-Бот 10.8: РАБОТАЕТ'; else termux-toast 'Warp-Бот: ОСТАНОВЛЕН'; fi\n",
+        "🔄 Перезапуск Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\necho '🚀 Автозапуск Warp-Бот 10.9 (фон)...'\npkill -9 -f warp_bot; sleep 1; nohup python3 -u ~/warp_bot-v10.0.py >> ~/warp_bot.log 2>&1 &\ntermux-toast 'Warp-Бот 10.9 перезапущен!'\n",
+        "📊 Статус Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\nif pgrep -f warp_bot >/dev/null; then termux-toast 'Warp-Бот 10.9: РАБОТАЕТ'; else termux-toast 'Warp-Бот: ОСТАНОВЛЕН'; fi\n",
         "📋 Логи Warp-Бота.sh": "#!/data/data/com.termux/files/usr/bin/bash\ntail -n 30 ~/warp_bot.log\nread -p 'Enter...'\n",
     }.items():
         fp = os.path.join(sdir, fn)
@@ -5678,7 +5670,6 @@ async def cb_srv104_widgets(cb: CallbackQuery):
         os.chmod(fp, 0o755)
     txt = "📲 <b>Ярлыки для рабочего стола созданы в <code>~/.shortcuts</code>!</b>\nДобавьте виджет <b>Termux:Widget</b> на главный экран Android."
     await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
-
 
 @dp.callback_query(F.data == "srv104_opt")
 async def cb_srv104_opt(cb: CallbackQuery):
@@ -5721,7 +5712,6 @@ async def cb_srv104_opt(cb: CallbackQuery):
         lines.append(f"• <b>{sanitize_html(c.get('name', f'CFG_{i+1}'))}</b>: <code>{old_ep}</code> ➡️ <code>{best_ep}</code> (<b>{best_ms:.0f} мс</b>)")
     await save_db(db)
     await safe_ui_update(cb.message, "\n".join(lines), parse_mode="HTML", reply_markup=await _srv103_kb())
-
 
 def _build_clash_multi_yaml(cfgs: list) -> str:
     proxies_blocks, names = [], []
@@ -5767,6 +5757,47 @@ def _build_clash_multi_yaml(cfgs: list) -> str:
         "      - 🚀 WARP-Auto (urltest)\n" + n_list + "\n\n"
         "rules:\n  - MATCH,🎯 Ручной выбор\n"
     )
+
+@dp.callback_query(F.data == "srv105_quic")
+async def cb_srv105_quic(cb: CallbackQuery):
+    import random as _rnd
+    db = await load_db()
+    cfgs = db.get("configs", [])
+    if not cfgs:
+        await safe_answer(cb, "⚠️ В базе нет конфигов", show_alert=True)
+        return
+    base_q = _AWG_PRESETS_103["mob"][4]
+    for c in cfgs:
+        if is_uri_content(c["content"]):
+            continue
+        jc = _rnd.randint(8, 15)
+        jmin = _rnd.randint(80, 140)
+        jmax = _rnd.randint(900, 1200)
+        lines = [ln for ln in c["content"].splitlines() if not re.match(r"^(Jc|Jmin|Jmax|S1|S2|H1|H2|H3|H4|I1)\s*=", ln.strip())]
+        out = []
+        for ln in lines:
+            out.append(ln)
+            if ln.strip() == "[Interface]":
+                out.extend([f"Jc = {jc}", f"Jmin = {jmin}", f"Jmax = {jmax}", "S1 = 0", "S2 = 0", "H1 = 1", "H2 = 2", "H3 = 3", "H4 = 4", f"I1 = <b 0x{base_q}>"])
+        c["content"] = "\n".join(out)
+    await save_db(db)
+    await safe_answer(cb, f"🧬 Уникальные профили QUIC + Jc готовы ({len(cfgs)} шт.)!", show_alert=True)
+    txt = f"🧬 <b>Адаптивная защита Anti-DPI (v10.9) активирована!</b>\n• Валидный <code>QUIC Initial</code> + уникальные интервалы <code>Jc/Jmin/Jmax</code> применены ко всем <b>{len(cfgs)} ключам</b>."
+    await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
+
+
+@dp.callback_query(F.data == "srv109_ip_hub")
+async def cb_srv109_ip_hub(cb: CallbackQuery):
+    await safe_answer(cb)
+    heal_on = (await get_setting("autoheal_enabled", "0")) == "1"
+    heal_txt = "🩺 Автозамена упавших IP: ✅ ВКЛ" if heal_on else "🩺 Автозамена упавших IP: ❌ ВЫКЛ"
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=heal_txt, callback_data="srv103_heal_toggle")],
+        [InlineKeyboardButton(text="⚡ Проверить и вылечить IP сейчас", callback_data="srv103_heal_now")],
+        [InlineKeyboardButton(text="🚀 Авто-подбор быстрейших IP", callback_data="srv104_opt")],
+        [InlineKeyboardButton(text="⬅️ Назад в Сервис", callback_data="srv103_menu")],
+    ])
+    await safe_ui_update(cb.message, "🩺 <b>Лечение и подбор Endpoint IP</b>\n\nАвтоматическая проверка серверов и замена нерабочих узлов:", parse_mode="HTML", reply_markup=kb)
 
 @dp.callback_query(F.data == "srv104_multi")
 async def cb_srv104_multi(cb: CallbackQuery):
@@ -5821,41 +5852,15 @@ async def cb_srv104_multi(cb: CallbackQuery):
     )
     tdir = os.path.expanduser("~/tmp")
     os.makedirs(tdir, exist_ok=True)
-    mp = os.path.join(tdir, "WARP_Multi_Auto_v10.8.yaml")
+    mp = os.path.join(tdir, "WARP_Multi_Auto_v10.9.yaml")
     with open(mp, "w", encoding="utf-8") as mf:
         mf.write(multi_yaml)
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg")]])
-    cap = f"🔀 <b>Мульти-профиль All-in-One (v10.8)</b>\n• Серверов: <b>{len(names)} шт.</b> (QUIC I1 + AWG 1.5)\n• Авто-балансировка <code>url-test</code> каждые 60 сек."
+    cap = f"🔀 <b>Мульти-профиль All-in-One (v10.9)</b>\n• Серверов: <b>{len(names)} шт.</b> (QUIC I1 + AWG 1.5)\n• Авто-балансировка <code>url-test</code> каждые 60 сек."
     await cb.message.answer_document(BufferedInputFile(open(mp, "rb").read(), filename=os.path.basename(mp)), caption=cap, parse_mode="HTML", reply_markup=kb)
     with suppress(Exception):
         os.remove(mp)
 
-@dp.callback_query(F.data == "srv105_quic")
-async def cb_srv105_quic(cb: CallbackQuery):
-    import random as _rnd
-    db = await load_db()
-    cfgs = db.get("configs", [])
-    if not cfgs:
-        await safe_answer(cb, "⚠️ В базе нет конфигов", show_alert=True)
-        return
-    base_q = _AWG_PRESETS_103["mob"][4]
-    for c in cfgs:
-        if is_uri_content(c["content"]):
-            continue
-        jc = _rnd.randint(8, 15)
-        jmin = _rnd.randint(80, 140)
-        jmax = _rnd.randint(900, 1200)
-        lines = [ln for ln in c["content"].splitlines() if not re.match(r"^(Jc|Jmin|Jmax|S1|S2|H1|H2|H3|H4|I1)\s*=", ln.strip())]
-        out = []
-        for ln in lines:
-            out.append(ln)
-            if ln.strip() == "[Interface]":
-                out.extend([f"Jc = {jc}", f"Jmin = {jmin}", f"Jmax = {jmax}", "S1 = 0", "S2 = 0", "H1 = 1", "H2 = 2", "H3 = 3", "H4 = 4", f"I1 = <b 0x{base_q}>"])
-        c["content"] = "\n".join(out)
-    await save_db(db)
-    await safe_answer(cb, f"🧬 Уникальные профили QUIC + Jc готовы ({len(cfgs)} шт.)!", show_alert=True)
-    txt = f"🧬 <b>Адаптивная защита Anti-DPI (v10.8) активирована!</b>\n• Валидный <code>QUIC Initial</code> + уникальные интервалы <code>Jc/Jmin/Jmax</code> применены ко всем <b>{len(cfgs)} ключам</b>."
-    await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
 
 @dp.callback_query(F.data == "srv105_double")
 async def cb_srv105_double(cb: CallbackQuery):
@@ -5892,11 +5897,11 @@ async def cb_srv105_double(cb: CallbackQuery):
     )
     tdir = os.path.expanduser("~/tmp")
     os.makedirs(tdir, exist_ok=True)
-    cp = os.path.join(tdir, "WARP_Double_Chain_v10.8.yaml")
+    cp = os.path.join(tdir, "WARP_Double_Chain_v10.9.yaml")
     with open(cp, "w", encoding="utf-8") as cf:
         cf.write(chain_yaml)
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg")]])
-    cap = f"⛓ <b>Каскадный профиль Double WARP (v10.8)</b>\n• Вход: <b>{sanitize_html(n1)}</b> ➡️ Выход: <b>{sanitize_html(n2)}</b>\n<i>Откройте в Prizrak-Box.</i>"
+    cap = f"⛓ <b>Каскадный профиль Double WARP (v10.9)</b>\n• Вход: <b>{sanitize_html(n1)}</b> ➡️ Выход: <b>{sanitize_html(n2)}</b>\n<i>Откройте в Prizrak-Box.</i>"
     await cb.message.answer_document(BufferedInputFile(open(cp, "rb").read(), filename=os.path.basename(cp)), caption=cap, parse_mode="HTML", reply_markup=kb)
     with suppress(Exception):
         os.remove(cp)
@@ -5920,7 +5925,7 @@ async def cb_srv105_double(cb: CallbackQuery):
         x2["remarks"] = f"Double-WARP ({n1} -> {n2})"
         x_bytes = json.dumps(x2, ensure_ascii=False, indent=2).encode("utf-8")
         x_cap = f"⚡ <b>Каскад Double WARP для v2rayNG (Xray JSON)</b>\n• Вход: <b>{sanitize_html(n1)}</b> ➡️ Выход: <b>{sanitize_html(n2)}</b>"
-        await cb.message.answer_document(BufferedInputFile(x_bytes, filename="WARP_Double_Xray_v10.8.json"), caption=x_cap, parse_mode="HTML", reply_markup=kb)
+        await cb.message.answer_document(BufferedInputFile(x_bytes, filename="WARP_Double_Xray_v10.9.json"), caption=x_cap, parse_mode="HTML", reply_markup=kb)
     except Exception as xe:
         log.warning("Double Xray build err: %s", xe)
 
@@ -5997,7 +6002,7 @@ async def _run_dpi_network_scan() -> str:
         verdict = "🔴 <b>Жёсткая блокировка UDP:</b> оператор режет прямой WireGuard. Используйте <b>Гибридный мост TCP/TLS (Xray/sing-box)</b>."
 
     return (
-        "🔍 <b>Результаты DPI-сканера сети v10.8</b>\n\n"
+        "🔍 <b>Результаты DPI-сканера сети v10.9</b>\n\n"
         f"• <b>TCP 443 (Cloudflare):</b> {'✅ ' + tcp_cf[1] if tcp_cf[0] else '❌ Блок (' + tcp_cf[1] + ')'}\n"
         f"• <b>TLS 1.3 SNI (API):</b> {'✅ ' + tls_api[1] if tls_api[0] else '❌ Режется SNI (' + tls_api[1] + ')'}\n"
         f"• <b>UDP порт 2408:</b> {'✅ Доступен' if u2408 else '❌ Заблокирован'}\n"
@@ -6006,6 +6011,18 @@ async def _run_dpi_network_scan() -> str:
         f"💡 <b>Вердикт:</b> {verdict}"
     )
 
+
+@dp.callback_query(F.data == "srv109_builds_hub")
+async def cb_srv109_builds_hub(cb: CallbackQuery):
+    await safe_answer(cb)
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🌉 Мост TCP/TLS (sing-box + Xray)", callback_data="srv106_tcp_bridge")],
+        [InlineKeyboardButton(text="⛓ Double WARP (Каскад 2 узла)", callback_data="srv105_double")],
+        [InlineKeyboardButton(text="🔀 Мульти-профиль (Автовыбор urltest)", callback_data="srv104_multi")],
+        [InlineKeyboardButton(text="⬅️ Назад в Сервис", callback_data="srv103_menu")],
+    ])
+    await safe_ui_update(cb.message, "🧩 <b>Продвинутые сборки и каскады</b>\n\nГотовые мульти-конфигурации для сложных сетевых условий:", parse_mode="HTML", reply_markup=kb)
+
 @dp.callback_query(F.data == "srv106_awg_autotune")
 async def cb_srv106_awg_autotune(cb: CallbackQuery):
     import random, socket, secrets
@@ -6013,7 +6030,25 @@ async def cb_srv106_awg_autotune(cb: CallbackQuery):
     loop = asyncio.get_running_loop()
 
     def _detect_mtu():
-        for mtu_val in (1420, 1360, 1280):
+        is_mobile = False
+        try:
+            # Читаем активные интерфейсы из /proc/net/route: wlan = Wi-Fi, rmnet/ccmni = сотовая сеть 4G/LTE
+            active_ifaces = []
+            if os.path.exists("/proc/net/route"):
+                with open("/proc/net/route", "r") as rf:
+                    for line in rf.read().splitlines()[1:]:
+                        parts = line.split()
+                        if len(parts) >= 4 and parts[1] == "00000000":
+                            active_ifaces.append(parts[0])
+            if any(ifc.startswith("wlan") for ifc in active_ifaces):
+                is_mobile = False
+            else:
+                is_mobile = True
+        except Exception:
+            is_mobile = True
+
+        candidates = (1280, 1320) if is_mobile else (1380, 1360, 1280)
+        for mtu_val in candidates:
             try:
                 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
                 s.settimeout(1.2)
@@ -6023,12 +6058,12 @@ async def cb_srv106_awg_autotune(cb: CallbackQuery):
                     pass
                 s.sendto(b"\x04" + os.urandom(mtu_val - 29), ("162.159.192.1", 2408))
                 s.close()
-                return mtu_val
+                return mtu_val, ("📱 Сотовая сеть (4G/LTE)" if is_mobile else "📶 Wi-Fi")
             except Exception:
                 continue
-        return 1280
+        return 1280, ("📱 Сотовая сеть (4G/LTE)" if is_mobile else "📶 Wi-Fi")
 
-    best_mtu = await loop.run_in_executor(None, _detect_mtu)
+    best_mtu, net_label = await loop.run_in_executor(None, _detect_mtu)
     db = await load_db()
     cfgs = db.get("configs", [])
     if not cfgs:
@@ -6074,15 +6109,12 @@ async def cb_srv106_awg_autotune(cb: CallbackQuery):
     msg_txt = (
         f"🎲 <b>Умный авто-тюнинг AWG 2.0 завершён!</b>\n\n"
         f"• <b>Обработано ключей:</b> <code>{len(cfgs)}</code> шт.\n"
-        f"• <b>Установлен оптимальный MTU:</b> <code>{best_mtu}</code>\n"
+        f"• <b>Тип сети:</b> {net_label}\n• <b>Установлен оптимальный MTU:</b> <code>{best_mtu}</code>\n"
         f"• <b>Параметры Jc/Jmin/Jmax и уникальные QUIC I1:</b> индивидуально рандомизированы для каждого конфига.\n\n"
         f"<i>Теперь каждый ключ имеет уникальный цифровой отпечаток, не совпадающий со стандартными шаблонами DPI.</i>"
     )
     tune_kb = InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text="⬅️ Назад в сервис", callback_data="srv103_menu"),
-            InlineKeyboardButton(text="🗑 Закрыть сейчас", callback_data="srv103_close_msg"),
-        ]
+        [InlineKeyboardButton(text="⬅️ Назад в сервис", callback_data="srv103_menu")]
     ])
     await safe_ui_update(cb.message, msg_txt, parse_mode="HTML", reply_markup=tune_kb)
 
@@ -6168,16 +6200,95 @@ async def cb_srv106_tcp_bridge(cb: CallbackQuery):
     }
     xray_bytes = json.dumps(xray_cfg, ensure_ascii=False, indent=2).encode("utf-8")
     await cb.message.answer_document(
-        BufferedInputFile(raw_bytes, filename="WARP_Bridge_v10.8_singbox.json"),
+        BufferedInputFile(raw_bytes, filename="WARP_Bridge_v10.9_singbox.json"),
         caption=cap + "\n📦 Формат 1/2: <b>sing-box / Prizrak-Box / NekoBox</b>",
         parse_mode="HTML",
         reply_markup=close_kb,
     )
     await cb.message.answer_document(
-        BufferedInputFile(xray_bytes, filename="WARP_Bridge_v10.8_xray.json"),
+        BufferedInputFile(xray_bytes, filename="WARP_Bridge_v10.9_xray.json"),
         caption=f"🌉 <b>Гибридный профиль WARP Bridge (Xray / v2rayNG)</b>\n📦 Формат 2/2: <b>Xray + TLS Fragment + MTU 1280</b>",
         parse_mode="HTML",
         reply_markup=close_kb,
+    )
+
+async def _run_dpi_network_scan() -> str:
+    import socket, ssl, time
+    loop = asyncio.get_running_loop()
+
+    def _probe_tcp(host: str, port: int = 443, timeout: float = 3.0):
+        t0 = time.perf_counter()
+        try:
+            with socket.create_connection((host, port), timeout=timeout) as s:
+                ms = int((time.perf_counter() - t0) * 1000)
+                return True, f"{ms} мс"
+        except Exception as e:
+            return False, type(e).__name__
+
+    def _probe_tls_sni(host: str, ip: str, timeout: float = 3.5):
+        t0 = time.perf_counter()
+        try:
+            ctx = ssl.create_default_context()
+            with socket.create_connection((ip, 443), timeout=timeout) as raw:
+                with ctx.wrap_socket(raw, server_hostname=host) as ssock:
+                    ms = int((time.perf_counter() - t0) * 1000)
+                    return True, f"{ms} мс ({ssock.version()})"
+        except Exception as e:
+            return False, type(e).__name__
+
+    def _probe_udp_and_mtu():
+        results = {}
+        for label, ip, port in [("WARP 2408", "162.159.192.1", 2408), ("WARP 1701", "188.114.96.1", 1701)]:
+            try:
+                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                s.settimeout(2.0)
+                s.sendto(b"\x01\x00\x00\x00" + os.urandom(144), (ip, port))
+                s.close()
+                results[label] = True
+            except Exception:
+                results[label] = False
+
+        best_mtu = 1280
+        for mtu_val in (1420, 1360, 1280):
+            try:
+                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                s.settimeout(1.5)
+                try:
+                    s.setsockopt(socket.IPPROTO_IP, 10, 2)
+                except Exception:
+                    pass
+                s.sendto(b"\x04" + os.urandom(mtu_val - 29), ("162.159.192.1", 2408))
+                s.close()
+                best_mtu = mtu_val
+                break
+            except Exception:
+                continue
+        return results, best_mtu
+
+    tcp_cf, tls_api, (udp_res, best_mtu) = await asyncio.gather(
+        loop.run_in_executor(None, _probe_tcp, "162.159.192.1", 443),
+        loop.run_in_executor(None, _probe_tls_sni, "https://cloudflareclient.com", "162.159.192.1"),
+        loop.run_in_executor(None, _probe_udp_and_mtu),
+    )
+
+    u2408 = udp_res.get("WARP 2408", False)
+    u1701 = udp_res.get("WARP 1701", False)
+
+    if u2408 and tls_api[0] and best_mtu >= 1360:
+        verdict = "🟢 <b>Сеть чистая / мягкий DPI:</b> подходят все профили, рекомендуем <b>AWG 1.5/2.0 (MTU " + str(best_mtu) + ")</b>."
+    elif u2408 or u1701:
+        verdict = "🟡 <b>Умеренный ТСПУ / лимит MTU:</b> используйте профиль <b>🛡 Макс. обход DPI (MTU 1280 + Jc=10)</b>" + (" на порту <b>1701</b>." if (u1701 and not u2408) else ".")
+    else:
+        verdict = "🔴 <b>Жёсткая блокировка UDP:</b> оператор режет прямой WireGuard. Используйте <b>Гибридный мост TCP/TLS (Xray/sing-box)</b>."
+
+    return (
+        "🔍 <b>Результаты DPI-сканера сети v10.9</b>\n\n"
+        f"• <b>TCP 443 (Cloudflare):</b> {'✅ ' + tcp_cf[1] if tcp_cf[0] else '❌ Блок (' + tcp_cf[1] + ')'}\n"
+        f"• <b>TLS 1.3 SNI (API):</b> {'✅ ' + tls_api[1] if tls_api[0] else '❌ Режется SNI (' + tls_api[1] + ')'}\n"
+        f"• <b>UDP порт 2408:</b> {'✅ Доступен' if u2408 else '❌ Заблокирован'}\n"
+        f"• <b>UDP порт 1701 (альт.):</b> {'✅ Доступен' if u1701 else '❌ Заблокирован'}\n"
+        f"• <b>Оптимальный MTU:</b> <code>{best_mtu}</code> байт\n\n"
+        f"💡 <b>Вердикт:</b> {verdict}"
     )
 
 @dp.callback_query(F.data == "srv106_dpi_scan")
@@ -6198,7 +6309,7 @@ async def cb_srv106_dpi_scan(cb: CallbackQuery):
 @dp.callback_query(F.data == "srv103_menu")
 async def cb_srv103_menu(cb: CallbackQuery):
     await safe_answer(cb)
-    txt = "🛠 <b>Сервис и инструменты v10.8</b>\n\nВыберите нужный инструмент управления и автоматизации:"
+    txt = "🛠 <b>Сервис и инструменты v10.9</b>\n\nВыберите нужный инструмент управления и автоматизации:"
     await safe_ui_update(cb.message, txt, parse_mode="HTML", reply_markup=await _srv103_kb())
 
 @dp.callback_query(F.data == "srv103_close_msg")
@@ -6675,7 +6786,7 @@ async def _handle_sub_request(request: web.Request) -> web.Response:
     if fmt in ("clash_multi", "multi"):
         return web.Response(text=_build_clash_multi_yaml(configs), content_type="text/yaml", charset="utf-8")
     headers = {
-        "Profile-Title": "WARP-Bot 10.8 Local",
+        "Profile-Title": "WARP-Bot 10.9 Local",
         "Profile-Update-Interval": "6",
         "Content-Disposition": "inline; filename=warp_sub.txt",
     }
@@ -6864,7 +6975,7 @@ async def _handle_webui_page(request: web.Request) -> web.Response:
 
     html = f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Warp-Бот 10.8 — Web UI</title>
+<title>Warp-Бот 10.9 — Web UI</title>
 <style>
 body {{ font-family: sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }}
 .card {{ background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 14px; }}
@@ -6879,7 +6990,7 @@ th, td {{ text-align: left; padding: 8px 4px; border-bottom: 1px solid #334155; 
 input[type=text] {{ width: 100%; box-sizing: border-box; padding: 9px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; margin-bottom: 8px; }}
 </style></head><body>
 {banner}
-<div class="card"><h1>🚀 Warp-Бот 10.8 — Ultimate Web UI</h1>
+<div class="card"><h1>🚀 Warp-Бот 10.9 — Ultimate Web UI</h1>
 <div>Профилей: <b>{len(configs)}</b> | Всего создано: <b>{db.get('stats', {}).get('total_created', 0)}</b></div></div>
 <div class="card"><h2>⚡ Генерация и подписки</h2>
 <form method="post" action="/panel/{valid_token}/gen" style="display:inline;"><button class="btn" type="submit">➕ Создать WARP</button></form>
@@ -7044,7 +7155,7 @@ def _build_sub_message_and_kb(tok: str) -> tuple[str, InlineKeyboardMarkup]:
     sb_url = f"{base_url}?format=singbox"
     sb_smart_url = f"{base_url}?format=singbox&mode=urltest&split=ru"
     text = (
-        f"🔗 <b>Локальная подписка (v10.8)</b>\n\n"
+        f"🔗 <b>Локальная подписка (v10.9)</b>\n\n"
         f"📱 <b>Базовая (URI / Base64):</b>\n<code>{base_url}</code>\n\n"
         f"⚡️ <b>JSON для Xray (v2rayNG):</b>\n<code>{base_url}?format=xray</code>\n\n📦 <b>JSON для sing-box (ручной выбор):</b>\n<code>{sb_url}</code>\n\n"
         f"🧠 <b>Smart sing-box (автовыбор пинга + RU напрямую):</b>\n<code>{sb_smart_url}</code>\n\n"
@@ -7111,7 +7222,7 @@ async def main():
 
     try:
         log.info("Бот запущен. Админы: %s", ADMIN_IDS)
-        startup_banner = "🟢 <b>Warp-Бот 10.8 запущен и на связи!</b>" if LANG == "ru" else "🟢 <b>Warp-Bot 10.8 is online!</b>"
+        startup_banner = "🟢 <b>Warp-Бот 10.9 запущен и на связи!</b>" if LANG == "ru" else "🟢 <b>Warp-Bot 10.9 is online!</b>"
         for adm_id in ADMIN_IDS:
             for _attempt in range(15):
                 try:
