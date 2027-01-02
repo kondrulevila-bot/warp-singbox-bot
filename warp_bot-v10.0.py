@@ -274,6 +274,16 @@ logging.basicConfig(
         logging.StreamHandler(sys.stdout),
     ],
 )
+class _OfflineAntiSpamFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        if "Failed to fetch updates" in msg and "tryings = 0" not in msg:
+            return False
+        if "Sleep for " in msg and "tryings = 0" not in msg:
+            return False
+        return True
+
+logging.getLogger("aiogram.dispatcher").addFilter(_OfflineAntiSpamFilter())
 log = logging.getLogger("warp_bot")
 
 if not TOKEN or TOKEN.startswith("СЮДА"):
@@ -7129,6 +7139,7 @@ async def main():
             log.warning("openssl не найден: %s", e)
         async def _network_watchdog_task():
             fail_streak = 0
+            wd_offline = False
             while True:
                 await asyncio.sleep(8)
                 try:
@@ -7138,13 +7149,16 @@ async def main():
                         fail_streak += 1
                     else:
                         await asyncio.wait_for(bot.get_me(), timeout=7.0)
-                        if fail_streak > 0:
+                        if wd_offline or fail_streak > 0:
                             log.info("[WATCHDOG] Связь с Telegram API восстановлена!")
                         fail_streak = 0
+                        wd_offline = False
                 except Exception:
                     fail_streak += 1
                     if fail_streak >= 2:
-                        log.warning("[WATCHDOG] Обнаружено зависание сокета/смена сети (попытка %s) — сбрасываю сессию...", fail_streak)
+                        if not wd_offline:
+                            log.warning("[WATCHDOG] Потеря связи / смена сети — перехожу в тихий режим сброса сокетов...")
+                            wd_offline = True
                         try:
                             await bot.session.close()
                         except Exception:
